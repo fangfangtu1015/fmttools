@@ -48,7 +48,9 @@ export function ToolShell({ tool, workspace }: { tool: ToolDef; workspace: React
           <LetterBadge letter={tool.letter} className="h-12 w-12 rounded-xl text-[0.8125rem]" />
           <div className="min-w-0 flex-1">
             <h1 className="text-[1.875rem] font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-[2.25rem]">{tool.h1}</h1>
-            <p className="mt-2.5 max-w-3xl text-[1.0625rem] leading-relaxed text-slate-600">{copy.intro}</p>
+            <p className="prose-ct mt-2.5 max-w-3xl text-[1.0625rem] leading-relaxed text-slate-600">
+              <Rich text={copy.intro} />
+            </p>
           </div>
         </div>
 
@@ -138,7 +140,9 @@ export function ToolShell({ tool, workspace }: { tool: ToolDef; workspace: React
                     <a href={spec.href} target="_blank" rel="noopener noreferrer external" className="font-semibold text-blue-700 hover:underline">
                       {spec.label}
                     </a>
-                    <span className="mt-0.5 block text-slate-500">{spec.detail}</span>
+                    <span className="prose-ct mt-0.5 block text-slate-500">
+                      <Rich text={spec.detail} />
+                    </span>
                   </li>
                 ))}
               </ul>
