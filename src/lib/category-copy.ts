@@ -1,5 +1,5 @@
 /**
- * Category index copy. Each entry is specific to its column so the three index
+ * Category index copy. Each entry is specific to its column so the index
  * pages are not near-duplicates of one another, and the FAQ answers here are the
  * exact strings the FAQPage schema is generated from.
  */
@@ -119,6 +119,41 @@ export const CATEGORY_COPY: Record<CategoryId, CategoryCopy> = {
       { name: 'Base64: The Complete Encoding Guide', path: '/learn/base64/', blurb: 'The bit maths, the alphabets, padding and overhead.' },
       { name: 'Encoding tools with security consequences', path: '/use-cases/encoding/', blurb: 'alg "none", double decoding and canonical-form tricks.' },
       { name: 'Tools for debugging HTTP APIs', path: '/use-cases/api-debugging/', blurb: 'Decoding a token and reading its claims safely.' },
+    ],
+  },
+  'code-generators': {
+    indexTitle: 'JSON to TypeScript, Go, Java, Python & More | FmtTools',
+    indexDescription:
+      'Turn one JSON sample into TypeScript interfaces, Go structs, Java or C# classes, Python dataclasses, Rust, Kotlin or Swift types. Optional and null fields are kept apart, and anything the sample cannot pin down is reported instead of guessed.',
+    heading: 'Code generators',
+    intro:
+      'You have a real payload and you need it as types you can compile against. Every page here takes the same sample and writes it in one language, so you can compare what each language needs before you commit to a shape. The sample is the whole input: a field that never appears is not in the model, a key that holds a string in one record and a number in another cannot become two fields, and both situations are reported rather than smoothed over. That is the honest limit of generating types from an example, and it is why the pages show you the decisions as a list you can read.',
+    angle: [
+      'The only choice you make is the name of the root type; everything else — nested types, array item types, maps keyed by ID — follows from the sample and is shown, not hidden.',
+      'Optional and null are distinct: a key missing from some records is optional, a key that is present but null is nullable, and each language gets the construct it actually has for the difference.',
+      'Where the sample cannot decide — a field holding two unrelated types, an integer past 2^53 or int64 range, an empty object — the output says which type it fell back to and why.',
+    ],
+    faqs: [
+      {
+        question: 'Will the generated types validate my JSON at runtime?',
+        answer:
+          'No. Every page produces declarations only: interfaces, structs or classes with the fields and types your sample implies. It does not produce a parser, a validator, a schema or a decoder, and it does not check a payload against anything. Deserialisation is still your library\'s job — Jackson, System.Text.Json, kotlinx.serialization, serde, Codable synthesis — with the attributes those libraries read already placed on the fields where the JSON name had to change.',
+      },
+      {
+        question: 'Why is a field that is sometimes missing typed the same as a field that is sometimes null?',
+        answer:
+          'They are not the same, and the output keeps them apart where the language allows it. A key absent from some objects is optional; a key present with the value null is nullable. TypeScript separates them with "?" versus "| null", Go uses omitempty versus a pointer, and Python, Rust, Kotlin, Swift and C# each get their own construct for the difference. What the tool cannot tell you is whether a field that is null today will hold a value tomorrow — that is a fact about your API, not about the sample you pasted.',
+      },
+      {
+        question: 'What happens if two records give the same key different types?',
+        answer:
+          'The field cannot be given one precise type, so it degrades to the language\'s widest type and the page lists it under the decisions it had to make: unknown in TypeScript, any in Go, Object in Java and Kotlin, JsonElement in C#, serde_json::Value in Rust, Any in Python, and a JSONValue enum in Swift. That is a signal to look at the source — usually the field is a union the API documents, or one of the records is malformed — rather than a type to ship as-is.',
+      },
+    ],
+    reading: [
+      { name: 'JSON: The Complete Specification Guide', path: '/learn/json/', blurb: 'Why numbers and duplicate keys decide what a type can say.' },
+      { name: 'Tools for debugging HTTP APIs', path: '/use-cases/api-debugging/', blurb: 'Reading a response before deciding its shape.' },
+      { name: 'Tools for migrating data between systems', path: '/use-cases/data-migration/', blurb: 'Where inferred types stop matching the destination.' },
     ],
   },
 }

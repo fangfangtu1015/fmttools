@@ -1,5 +1,5 @@
 /**
- * Editor copy for the nine converter pages. Kept in one module so the visible
+ * Editor copy for every tool page. Kept in one module so the visible
  * text and the JSON-LD (featureList, HowTo steps, FAQPage) are generated from
  * the same arrays and can never drift apart.
  *
@@ -582,7 +582,7 @@ export const TOOL_COPY: Record<string, ToolCopy> = {
       },
       {
         label: 'Microsoft — Excel specification limits',
-        href: 'https://learn.microsoft.com/en-us/office/troubleshoot/excel/lines-columns-a-worksheet',
+        href: 'https://support.microsoft.com/en-us/office/excel-specifications-and-limits-1672b34d-7043-467e-8e27-269d656771c3',
         detail: 'The 1,048,576 row and 16,384 column ceilings and the 15-digit precision behaviour quoted in the audit.',
       },
     ],
@@ -1053,6 +1053,996 @@ export const TOOL_COPY: Record<string, ToolCopy> = {
       { path: '/encoders-decoders/base64/', name: 'Base64 Encoder and Decoder', blurb: 'The other way to make bytes URL-safe.' },
       { path: '/use-cases/encoding/', name: 'Encoding and security tools', blurb: 'Normalisation bugs with security labels on them.' },
       { path: '/use-cases/api-debugging/', name: 'API debugging tools', blurb: 'Signature failures usually start in the query string.' },
+    ],
+  },
+
+  'json-to-typescript': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste the payload your API actually returns and get `export interface` declarations you can drop into a `.ts` file: keys missing from some records marked `?`, keys present but null typed `| null`, and anything the sample could not pin down typed `unknown` rather than guessed.',
+    whatItDoesHeading: 'The sample decides the names, the optionality and the fallbacks',
+    whatItDoes: [
+      'Every object in the sample becomes an interface named from the key that held it, with array keys singularised — `projects` yields `Project`, `sessions` yields `Session`. A type is referenced by name wherever it appears again, so a payload that repeats the same object shape along one path produces one interface, not a copy at every level. Two sibling keys that happen to hold identical fields are kept as two interfaces, because nothing in the sample says they must stay identical.',
+      'The difference between a key that is sometimes missing and a key that is sometimes null is the part hand-written types usually get wrong. Absent from at least one record gives `nickname?: string`; present with the value null gives `nickname: string | null`; both give `nickname?: string | null`. A field that has only ever been null is typed `unknown`, because there is no evidence for anything narrower — and `unknown` forces a check at the point of use instead of spreading like `any`.',
+      'Keys that are not valid identifiers are quoted rather than rewritten: `"content-type": string` keeps the wire name visible in the type. An object whose keys are all numeric or UUID-shaped is treated as a dictionary, `Record<string, Session>`, instead of inventing a field per id; an empty object becomes `Record<string, unknown>`. A root that is not an object produces a single `export type` alias.',
+    ],
+    featuresHeading: 'What the TypeScript output contains',
+    features: [
+      'One exported interface per object shape in the sample',
+      'A question mark for keys absent from at least one record',
+      'A null union for keys present with a null value',
+      'unknown for mixed, null-only and unrecognised values',
+      'Quoted member names when a key is not a valid identifier',
+      'Record<string, T> for objects keyed by numeric or UUID ids',
+      'Parenthesised arrays when the item type is a union',
+      'Type names singularised from array keys, suffixed on collision',
+      'An export type alias when the root is an array, scalar or empty',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate TypeScript interfaces from JSON',
+    howIntro: 'One input, one name, and a decisions list worth reading before you copy.',
+    steps: [
+      {
+        title: 'Paste the payload',
+        body: 'A response body, a fixture, or the sample from the API docs. If it will not parse, the editor names the first error with its line and column rather than generating types from half a document.',
+      },
+      {
+        title: 'Name the root type',
+        body: 'The only setting. `User` produces `User` from the top-level object and `Profile`, `Project`, `Session` from the keys inside it, so the names in your code follow the names in the JSON.',
+      },
+      {
+        title: 'Read the decisions list',
+        body: 'Fields that fell back to `unknown`, integers past 2^53 − 1 and objects modelled as dictionaries are each listed with the path that triggered them. That list is the part of the output that needs your judgement.',
+      },
+      {
+        title: 'Copy the interfaces',
+        body: 'Download `types.ts` or copy from the pane. If the payload wraps everything in a `data` object, paste the inner object instead to avoid a wrapper interface you would only unwrap once.',
+      },
+    ],
+    table: {
+      heading: 'What the sample becomes in the generated interface',
+      caption: 'Member declarations for the slices of JSON that force a decision, and the reason for each.',
+      head: ['Sample evidence', 'Generated member', 'Why'],
+      rows: [
+        ['Key absent from some records', '`nickname?: string`', '`?` marks absence, not null.'],
+        ['Key present with the value null', '`avatarUrl: string | null`', 'Null is a value, so it needs the union.'],
+        ['Absent in some records, null in others', '`bio?: string | null`', 'Both facts are kept; neither implies the other.'],
+        ['Only null ever observed', '`metadata: unknown`', 'A field that never held a value has no type to infer.'],
+        ['`1` in one record, `"many"` in another', '`count: unknown`', 'Two shapes cannot be one member.'],
+        ['Key named `content-type`', '`"content-type": string`', 'A hyphen cannot appear in a bare property name.'],
+        ['An empty object `{}`', '`Record<string, unknown>`', 'There are no keys to name.'],
+        ['Every key is a UUID', '`Record<string, Session>`', 'A dictionary, not a type with 32 fields.'],
+      ],
+      foot: 'Each row is also reported under the output, so a type never changes for an unstated reason.',
+    },
+    privacyNote:
+      'Interfaces are generated from text in this tab, so an unreleased response shape or a payload with customer fields never reaches a server — the page reads the file you drop onto it, not a request.',
+    faqs: [
+      {
+        question: 'Does an optional field accept null?',
+        answer:
+          'No. `nickname?: string` says the key may be absent; its value, when present, must be a string. If the sample also shows null, the member becomes `nickname?: string | null`. Whether TypeScript enforces either depends on `strictNullChecks`, which is why the difference is written into the type instead of left to configuration.',
+      },
+      {
+        question: 'Why unknown instead of any?',
+        answer:
+          'Because `unknown` is assignable to nothing until you narrow it, so a field the sample could not type forces one check at the point of use. `any` disables checking and propagates through every expression it touches. For a mixed or null-only field, `unknown` is the accurate description and the decisions list names the path.',
+      },
+      {
+        question: 'Why did two identical-looking objects produce two interfaces?',
+        answer:
+          'Because naming is positional: `billing` and `shipping` become `Billing` and `Shipping` even when their fields match today. Merging by structure would couple the two types at the moment one of them gains a field, and the sample cannot tell you whether they are the same concept. Same path, same interface; different keys, different interfaces.',
+      },
+      {
+        question: 'Can it emit a runtime validator, like a zod schema?',
+        answer:
+          'No, and no TypeScript output can. Interfaces are erased at build time, so nothing in the generated file checks a payload at runtime. If you need validation, keep this interface as the type your validator returns — the field names, optionals and null unions here are what the validator should enforce.',
+      },
+      {
+        question: 'What happens to a 17-digit identifier?',
+        answer:
+          'The member is typed `number`, because TypeScript has no integer type and JSON has no width. The page warns that the literal is past 2^53 − 1, where a JavaScript consumer rounds it. A type cannot fix that — numbers that large have to travel as strings — so the warning names the path to change in the API, not in the interface.',
+      },
+      {
+        question: 'Interface or type alias — which does it emit?',
+        answer:
+          'Interfaces for object shapes, including nested ones, because they read as declarations and can be extended. Only a root that is an array, a scalar or an empty object becomes an `export type` alias, since there is no object to declare. Every interface is exported, so the file can be imported without editing it.',
+      },
+    ],
+    specs: [
+      {
+        label: 'TypeScript Handbook — Everyday Types',
+        href: 'https://www.typescriptlang.org/docs/handbook/2/everyday-types.html',
+        detail: 'How unions, the `?` modifier and `unknown` behave in the members this tool writes.',
+      },
+      {
+        label: 'TypeScript Handbook — Object Types',
+        href: 'https://www.typescriptlang.org/docs/handbook/2/objects.html',
+        detail: 'Optional properties and index signatures; the `Record<string, T>` form used for id-keyed objects.',
+      },
+      {
+        label: 'tsconfig — strictNullChecks',
+        href: 'https://www.typescriptlang.org/tsconfig#strictNullChecks',
+        detail: 'The flag that makes `?` and `| null` mean something instead of decoration.',
+      },
+      {
+        label: 'RFC 8259 §6 — Numbers',
+        href: 'https://datatracker.ietf.org/doc/html/rfc8259#section-6',
+        detail: 'Why a JSON integer has no width, and why the generator warns above 2^53 − 1.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-go/', name: 'JSON to Go Struct', blurb: 'The same sample as structs with json tags.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'Number precision and duplicate names, before you type them.' },
+      { path: '/use-cases/api-debugging/', name: 'API debugging tools', blurb: 'Reading a response before you model it.' },
+    ],
+  },
+
+  'json-to-go': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Turn a payload into Go structs whose tags match the JSON exactly: `int64` and `float64` chosen from the literal, pointers where a field can be null or absent, and `map[string]T` when an object is really a dictionary.',
+    whatItDoesHeading: 'The tag is the wire contract; the exported name is the Go API',
+    whatItDoes: [
+      'Each key becomes an exported PascalCase field, and the original key is written into a `json` tag unchanged — `user_id` becomes `UserId` with `json:"user_id"`, so `encoding/json` finds it without help. Capitalising sidesteps the keyword problem: a key named `type` simply becomes `Type`, which is legal and exported. Names are tab-aligned so the struct reads like Go that was written by hand.',
+      'Types come from the literal, not from a double: a plain integer is `int64`, a decimal or exponent is `float64`. Both are warned about where the JSON exceeds them — past 2^53 − 1 for interoperability, past the int64 range for the type itself — because JSON numbers carry no width and the sample says nothing about the values the field will hold tomorrow.',
+      'Presence is the part Go makes you state. A scalar that is null or missing from some records becomes a pointer, since the zero value cannot be told apart from an absent key; slices and maps stay unpointered because nil already means absent. Optional keys also get `omitempty`, and that option cuts both ways: it lets decoding accept a missing key, and it makes encoding drop a field whose value is zero — an empty string, a false, a 0. The output keeps it only because a missing key is the more common case, and the table below shows what it costs.',
+    ],
+    featuresHeading: 'What the Go output contains',
+    features: [
+      'package main and one exported struct per object shape',
+      'A json tag preserving each key exactly as written',
+      'Exported PascalCase field names, tab-aligned',
+      'int64 and float64 chosen from the source literal',
+      'Pointer fields for nullable and sometimes-missing scalars',
+      'omitempty on optional keys, with its encode-side effect stated',
+      '[]T and map[string]T for arrays and id-keyed objects',
+      'any for a field that holds more than one shape',
+      'A comment instead of a type when the root has no fixed shape',
+      'Struct, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate Go structs from JSON',
+    howIntro: 'Paste, name the root, then read every pointer as a fact the sample reported.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'A response, a fixture or a config export. The parser names the first syntax error by line and column, and generation does not run on an invalid sample — half a document produces confidently wrong structs.',
+      },
+      {
+        title: 'Set the root name',
+        body: 'The struct for the top-level object. Nested structs take their key names with a numeric suffix when two keys collide, so the Go types map visibly onto the JSON you pasted.',
+      },
+      {
+        title: 'Read the pointer and omitempty columns',
+        body: 'Every `*T` is a field the sample saw as null or absent. Every `omitempty` is a key that was missing somewhere — check the table below for what that means when you marshal the struct back.',
+      },
+      {
+        title: 'Copy or download models.go',
+        body: 'The file declares no imports because struct declarations use none. Change `package main` to your package name and add it; nothing else in the file refers to the package.',
+      },
+    ],
+    table: {
+      heading: 'How each field shape is written, and what it does at marshal time',
+      caption: 'Struct members for the JSON forms that force a decision in Go.',
+      head: ['Sample', 'Generated member', 'Encode consequence'],
+      rows: [
+        ['`"user_id"` always present', '`UserId string` `json:"user_id"`', 'Encodes back to `user_id`.'],
+        ['`"stars": 128`', '`Stars int64`', 'Values beyond int64 are warned about, not truncated.'],
+        ['`"score": 1.5`', '`Score float64`', 'The decimal point, not the value, chose the type.'],
+        ['`"avatar": null`', '`Avatar *string`', 'Null encodes as null; a pointer keeps it distinct from "".'],
+        ['Key missing from some records', '`Nickname *string` `json:"nickname,omitempty"`', 'Absent decodes to nil, but a present `""` is also dropped.'],
+        ['`"tags": ["a"]`', '`Tags []string`', 'A nil slice is the zero value; no pointer needed.'],
+        ['Object keyed by UUIDs', '`Sessions map[string]Session`', 'A dictionary, not one field per id.'],
+        ['`{}`', '`map[string]any`', 'There are no keys to name.'],
+        ['Field holds `1` and `"many"`', '`any`', 'Needs a type assertion where it is read.'],
+      ],
+      foot: 'The omitempty row is the one to re-read: a struct round trip is only lossless when empty values are allowed to disappear.',
+    },
+    privacyNote:
+      'Structs are generated from the text in this tab, so a payload carrying production identifiers can become types without leaving the machine. Nothing is uploaded and there is no request to log.',
+    faqs: [
+      {
+        question: 'Why are optional numbers pointers?',
+        answer:
+          'Because `int64` has a zero value that is a real JSON value. Without a pointer, `{}` and `{"n":0}` decode identically, and code cannot tell "the client did not send it" from "the client sent zero". `*int64` preserves the difference; check for nil before dereferencing.',
+      },
+      {
+        question: 'Does omitempty round-trip an empty string?',
+        answer:
+          'No, and this is the trap in the option. Decoding `{}` leaves the field nil, which is what you want; encoding a struct whose `Name` is `""` omits the key entirely, so `{"name":""}` does not survive. Keep omitempty only where the receiving side treats a missing key as "leave unchanged", and delete it when empty values are meaningful.',
+      },
+      {
+        question: 'Why is there no import statement in the output?',
+        answer:
+          'Because struct declarations use no package. Your file will need `encoding/json` where it marshals, and perhaps `fmt`, but the generated types do not reference any import path. An import block would be dead code in every file that only declares models.',
+      },
+      {
+        question: 'Why any rather than interface{}?',
+        answer:
+          'They are the same type — `any` is an alias introduced in Go 1.18. A member typed `any` needs a type switch or an assertion before use, which is the honest cost of a field the sample shows as two unrelated shapes. Fixing the producer is usually cheaper than guarding every read.',
+      },
+      {
+        question: 'What happens to keys containing quotes or backslashes?',
+        answer:
+          'A struct tag is itself a quoted string literal, so those characters cannot appear in it without breaking the file. The generator strips them from the tag rather than emitting code that will not compile. If real keys contain them, decode into a `map[string]any` or write a custom unmarshal — a tag cannot express that key.',
+      },
+      {
+        question: 'Why package main?',
+        answer:
+          'So the output parses as a complete file that a Go toolchain or playground accepts without edits. Replace it with your package clause when you add the file to a project; no declaration in the output refers to the package, so nothing else needs to change.',
+      },
+    ],
+    specs: [
+      {
+        label: 'Go — encoding/json',
+        href: 'https://pkg.go.dev/encoding/json',
+        detail: 'How struct tags select keys, and what omitempty does on encode versus decode.',
+      },
+      {
+        label: 'The Go Programming Language Specification — Struct types',
+        href: 'https://go.dev/ref/spec#Struct_types',
+        detail: 'Tag syntax and the exported-identifier rule that decides which fields encoding/json can set.',
+      },
+      {
+        label: 'Effective Go — Names',
+        href: 'https://go.dev/doc/effective_go#names',
+        detail: 'The capitalisation rule behind every field name in the output.',
+      },
+      {
+        label: 'RFC 8259 §6 — Numbers',
+        href: 'https://datatracker.ietf.org/doc/html/rfc8259#section-6',
+        detail: 'JSON numbers carry no width; the reason int64 and float64 are chosen from the literal and warned about.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-rust/', name: 'JSON to Rust', blurb: 'The same structs with serde attributes instead of tags.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'Where JSON numbers stop being exact.' },
+      { path: '/use-cases/api-debugging/', name: 'API debugging tools', blurb: 'Turning a live response into a contract.' },
+    ],
+  },
+
+  'json-to-java': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste a payload and get Java classes with public fields, boxed types wherever a value can be null, and `@JsonProperty` on exactly the fields whose Java name had to differ from the JSON key.',
+    whatItDoesHeading: 'Primitive or boxed is the nullability decision, written into the type',
+    whatItDoes: [
+      'Each key becomes a camelCase field. When the camelCase spelling differs from the key — `user_id` to `userId` — the field carries `@JsonProperty("user_id")` so Jackson still finds it; when nothing changed, as with `email`, no annotation is emitted at all. A key that lands on a Java keyword gets a trailing underscore (`class` becomes `class_`), which is also a rename and therefore also annotated. Camel-casing is unconditional, so `HTTPStatus` becomes `httpStatus`, not `hTTPStatus`.',
+      'Primitive versus boxed is the nullable contract. An `int` that is present in every record is `long`; the same number null in one record, or absent from some, is `Long`. `double`/`Double` and `boolean`/`Boolean` follow the same rule, and `String` is a reference either way. That distinction survives deserialisation: a `long` field silently becomes 0 when the JSON is null, while `Long` holds null and lets you see it.',
+      'Collections use the interface types: `List<T>` for arrays, `Map<String, T>` for objects keyed by ids, `Map<String, Object>` for `{}`, and `Object` for a field the sample shows as two shapes. Type arguments are always boxed, because `List<long>` does not compile. The root class is `public` and nested classes are package-private so that a single `Models.java` is legal Java; the workspace names the file after the root class, which is what javac requires.',
+    ],
+    featuresHeading: 'What the Java output contains',
+    features: [
+      'One class per object shape with public fields and no accessors',
+      'camelCase names with JsonProperty only where the name changed',
+      'A trailing underscore for keys that land on a Java keyword',
+      'long, double and boolean primitives for always-present values',
+      'Boxed Long, Double and Boolean for nullable or optional values',
+      'List and Map interface types with boxed type arguments',
+      'Object for mixed fields, Map of String to Object for an empty object',
+      'Imports emitted only for types the file actually uses',
+      'First class public, nested classes package-private, so one file compiles',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate Java classes from JSON',
+    howIntro: 'Paste, name the root, then check which fields came out boxed before you wire up Jackson.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'One response, one fixture, or a sample from the docs. The parser reports the first syntax error by line and column; nothing is generated from an invalid document.',
+      },
+      {
+        title: 'Set the root class name',
+        body: 'It becomes the `public class` and the suggested filename, because javac refuses a public class that does not match its file. Nested classes take their key names.',
+      },
+      {
+        title: 'Read the boxed fields',
+        body: 'Every `Long`, `Double` and `Boolean` is a value the sample saw as null or absent. If you would rather have the primitive and a default, that is an edit you make knowingly — the generator will not hide the null.',
+      },
+      {
+        title: 'Copy or download the file',
+        body: 'The output is one compilation unit named after the root. Add the Jackson annotation dependency only if the file imports it; the import appears exactly when a field was renamed.',
+      },
+    ],
+    table: {
+      heading: 'What the sample turns into on a Java field',
+      caption: 'Declarations for the JSON forms that force a decision, and why each looks the way it does.',
+      head: ['Sample', 'Generated field', 'Why'],
+      rows: [
+        ['`"user_id"`', '`@JsonProperty("user_id") public String userId;`', 'Camel-casing changed the name, so Jackson needs the original.'],
+        ['`"email"`', '`public String email;`', 'Nothing changed, so no annotation.'],
+        ['`"class"`', '`@JsonProperty("class") public String class_;`', 'A keyword cannot be an identifier; the underscore is also a rename.'],
+        ['Integer in every record', '`public long stars;`', 'Primitive; a JSON null would decode as 0.'],
+        ['Integer null in one record', '`public Long stars;`', 'Boxed; null stays visible.'],
+        ['Key absent from some records', '`public Long stars;`', 'Optional is nullable in Java, so the type is boxed.'],
+        ['`"tags": ["a"]`', '`public List<String> tags;`', 'Interface type, boxed arguments.'],
+        ['Object keyed by UUIDs', '`public Map<String, Session> sessions;`', 'A dictionary, not one field per id.'],
+        ['`{}`', '`public Map<String, Object> metadata;`', 'There are no keys to name.'],
+      ],
+      foot: 'Gson does not read Jackson annotations: a renamed field needs its own Gson annotation or it decodes as null. The generated names and types still apply.',
+    },
+    privacyNote:
+      'Classes are generated from text in this tab, so a payload holding production identifiers or customer fields never leaves the machine. There is no upload step and no server-side copy.',
+    faqs: [
+      {
+        question: 'Why public fields and no getters or setters?',
+        answer:
+          'Because Jackson reads and writes public fields in its default configuration, so accessors would change nothing about deserialisation while tripling the file. Add them, or convert the class to a record, when your own code needs the encapsulation — the field names and annotations stay correct either way.',
+      },
+      {
+        question: 'Will the output work with Gson?',
+        answer:
+          'The class shape does, the Jackson annotation does not. Gson matches by field name and ignores `@JsonProperty`, so every renamed field — `userId`, `class_`, `httpStatus` — deserialises to null unless you add `@SerializedName("user_id")`. If Gson is your library, replace the annotation rather than fight the names.',
+      },
+      {
+        question: 'Why long instead of int?',
+        answer:
+          'JSON numbers have no width, and int stops at 2,147,483,647 — a value ordinary ids, timestamps in milliseconds and counters all exceed. `long` is the smallest Java integer type that cannot silently overflow a payload of that size, and even it is reported when a literal is larger.',
+      },
+      {
+        question: 'Why is the file named after the root class?',
+        answer:
+          'Because javac requires a public class to live in a file with the same name; any other arrangement fails to compile. The nested classes are package-private for the same reason — a second public class in one file is not allowed — so the root name is the only one that can drive the filename.',
+      },
+      {
+        question: 'What does Object mean for a field?',
+        answer:
+          'The sample showed more than one shape and no single Java type admits them all. Jackson will give you a String, a LinkedHashMap or a number depending on what arrived, so a cast or an instanceof check is unavoidable where you read it. The decisions list names the path so you can fix the producer instead.',
+      },
+      {
+        question: 'Does it generate nested classes or separate files?',
+        answer:
+          'Separate top-level classes in one compilation unit, not static nested classes. That keeps each type at the same indentation level and avoids `Outer.Inner` names in your code. If you want them nested, it is a mechanical edit — the class bodies do not refer to each other by qualification.',
+      },
+    ],
+    specs: [
+      {
+        label: 'Jackson — JsonProperty annotation',
+        href: 'https://javadoc.io/doc/com.fasterxml.jackson.core/jackson-annotations/latest/com/fasterxml/jackson/annotation/JsonProperty.html',
+        detail: 'The rename annotation emitted exactly on the fields whose Java name differs from the key.',
+      },
+      {
+        label: 'Java Language Specification §3.9 — Keywords',
+        href: 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.9',
+        detail: 'The reserved words that force a trailing underscore on a field name.',
+      },
+      {
+        label: 'Java Language Specification §5.1.7 — Boxing conversions',
+        href: 'https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.7',
+        detail: 'Why a Long can hold null where a long cannot, and why type arguments must be boxed.',
+      },
+      {
+        label: 'RFC 8259 §6 — Numbers',
+        href: 'https://datatracker.ietf.org/doc/html/rfc8259#section-6',
+        detail: 'JSON numbers carry no width; the reason every Java integer field is long or Long.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-csharp/', name: 'JSON to C#', blurb: 'The same classes with attributes instead of annotations.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'What a JSON number can and cannot promise.' },
+      { path: '/use-cases/api-debugging/', name: 'API debugging tools', blurb: 'Reading the payload before you write the model.' },
+    ],
+  },
+
+  'json-to-python': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste a payload and get `@dataclass` classes with type hints: required fields first, anything that can be missing annotated `Optional[T] = None`, names converted to snake_case — and a plain statement of what that conversion costs when you load JSON into them.',
+    whatItDoesHeading: 'The hints describe the data; nothing enforces them at runtime',
+    whatItDoes: [
+      'Field order is decided by the language, not by taste: a dataclass raises TypeError at class-creation time when a field without a default follows one with a default. So each class lists the required fields first, then the optional ones with `= None`. Within each group the sample order is kept, but a key that appeared in the middle of the JSON can end up at the bottom of the class.',
+      'Names are snake_cased (`userId` to `user_id`, `HTTPStatus` to `http_status`), Java-style keywords get a trailing underscore (`class` to `class_`), and a key starting with a digit gets an `n_` prefix (`2fa` to `n_2fa`). The generated file does not record the original key anywhere, because a dataclass has nowhere to put it. That is the honest limit of this page: `Cls(**json.loads(text))` works only where field name and key coincide, and where they differ you write the mapping yourself — typically a small `from_dict` classmethod. No other page here loses the wire name, and this one says so instead of implying a decoder ships with the file.',
+      'Types stay narrow where the sample supports it: `str`, `int`, `float`, `bool`, `List[T]`, `Dict[str, T]`. A key that is null or absent becomes `Optional[T]`; an object keyed by ids becomes `Dict[str, T]`; `{}` becomes `Dict[str, Any]`; a field with two unrelated shapes becomes `Any` and is listed in the decisions panel. Annotations are advisory — constructing `Item(stars="many")` raises nothing.',
+    ],
+    featuresHeading: 'What the Python output contains',
+    features: [
+      'One dataclass per object shape, in dependency order',
+      'from __future__ import annotations at the top of the file',
+      'Required fields before optional ones, so the class imports at all',
+      'Optional with a None default for keys that can be missing or null',
+      'snake_case names, keyword escapes and a digit prefix',
+      'List, Dict and Optional imported only when the file uses them',
+      'Dict of String to Any for an empty object, Any for a mixed field',
+      'A module-level alias when the root is not an object',
+      'A decisions list for dictionary-shaped objects and empty ones',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate Python dataclasses from JSON',
+    howIntro: 'Paste, name the class, then look at which fields the snake_case rename moved away from their keys.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'One record or a representative sample. The parser reports the first syntax error by line and column, and no class is generated from a document that does not parse.',
+      },
+      {
+        title: 'Set the root class name',
+        body: 'It is used as written if it is already a valid class name; otherwise it is converted to PascalCase. Nested classes take their key names.',
+      },
+      {
+        title: 'Check which fields moved to the bottom',
+        body: 'Anything with `= None` was absent from at least one record. Anything with `Optional[T]` but no default was present and null somewhere, so the key is required even though its value may be None.',
+      },
+      {
+        title: 'Copy models.py, then choose how to load',
+        body: 'If every key already equals its field name, `Cls(**data)` works. Otherwise write the mapping once — the file deliberately contains no loader that would fail on the first renamed key.',
+      },
+    ],
+    table: {
+      heading: 'Name and type for keys that do not survive snake_case',
+      caption: 'Four awkward keys, the generated field, and what a naive dictionary load does with each.',
+      head: ['JSON key', 'Generated field', 'On Cls(**data)'],
+      rows: [
+        ['`email`', '`email: str`', 'Works; name and key coincide.'],
+        ['`userId`', '`user_id: str`', 'TypeError: unexpected keyword `userId`.'],
+        ['`class`', '`class_: str`', 'Keyword avoided, but the load still fails.'],
+        ['`HTTPStatus`', '`http_status: int`', 'Acronym split, so the key no longer matches.'],
+        ['`2fa`', '`n_2fa: bool`', 'Digit prefix; a lookup by the original key misses.'],
+        ['Key absent from some records', '`nickname: Optional[str] = None`', 'Absent argument means the default applies.'],
+        ['Key present with null', '`avatar: Optional[str]`', 'Required keyword, value may be None.'],
+        ['An empty object `{}`', '`metadata: Dict[str, Any]`', 'Typed as an open dictionary.'],
+      ],
+      foot: 'The first four rows are the reason the page does not claim to generate a decoder: the type is right, the binding between key and field is yours.',
+    },
+    privacyNote:
+      'Classes are generated from text in this tab and never uploaded, so a payload from a production database or an internal API can be turned into models without leaving the machine.',
+    faqs: [
+      {
+        question: 'Why is there no JSON decoder in the output?',
+        answer:
+          'Because a dataclass has no field-name mapping to generate from, and `Cls(**json.loads(text))` only works when every key equals its field name. Rather than ship a loader that fails on the first camelCase key, the file contains types only. Add a `from_dict` that renames, or a library that reads annotations, at the boundary.',
+      },
+      {
+        question: 'Why Optional[X] rather than X | None?',
+        answer:
+          'Both mean the same thing. The file begins with `from __future__ import annotations`, so annotations are never evaluated at class creation and modern union syntax would work on 3.10+; `Optional` keeps the file readable to 3.8-era type checkers and matches the `typing` import list already needed for List and Dict.',
+      },
+      {
+        question: 'Does the None default fill in a missing key automatically?',
+        answer:
+          'Only when the field is not supplied. With `Cls(**data)`, an absent key supplies no argument, so the default applies — which is exactly the reading of "this key is missing". A key present with an explicit null behaves the same way. A field with `Optional[T]` but no default is a required keyword that may be None.',
+      },
+      {
+        question: 'Do the type hints validate anything?',
+        answer:
+          'No. Dataclasses perform no type checking, at construction or afterwards: `Item(stars="many")` is accepted, and nothing complains until your code does. If you need enforcement, put a check in `__post_init__` or deserialise through pydantic — the hints here are still the correct schema to validate against.',
+      },
+      {
+        question: 'Why were the fields reordered?',
+        answer:
+          'Because Python requires it. A dataclass field without a default cannot follow one with a default, and the rule is enforced when the class body executes, so the import itself fails otherwise. Required fields are grouped first; within each group the sample order is preserved.',
+      },
+      {
+        question: 'What does Any mean on a field?',
+        answer:
+          'The sample showed more than one shape and no single annotation admits both — a string in one record and an object in another, for instance. `Any` is the honest annotation, and the decisions list names the path. Narrow it in code once you know which shape your API actually promises.',
+      },
+    ],
+    specs: [
+      {
+        label: 'Python — dataclasses',
+        href: 'https://docs.python.org/3/library/dataclasses.html',
+        detail: 'The default-ordering rule that forces required fields first, and the generated class syntax.',
+      },
+      {
+        label: 'Python — typing.Optional',
+        href: 'https://docs.python.org/3/library/typing.html#typing.Optional',
+        detail: 'Optional[X] is shorthand for X or None; the annotation behind every nullable field.',
+      },
+      {
+        label: 'PEP 484 — Type hints',
+        href: 'https://peps.python.org/pep-0484/',
+        detail: 'Hints describe the intended types; they are not enforced at runtime.',
+      },
+      {
+        label: 'PEP 563 — Postponed evaluation of annotations',
+        href: 'https://peps.python.org/pep-0563/',
+        detail: 'What from __future__ import annotations changes in the generated file.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-kotlin/', name: 'JSON to Kotlin', blurb: 'Data classes where a missing key is a default, not a mismatch.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'What the sample can and cannot tell you about a field.' },
+      { path: '/use-cases/test-data/', name: 'Test data tools', blurb: 'Fixtures that match the models you just generated.' },
+    ],
+  },
+
+  'json-to-rust': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste a payload and get serde structs: `Option<T>` with the attributes that make an absent key survive a round trip, raw identifiers for keywords, and `serde_json::Value` only where the sample leaves no narrower type.',
+    whatItDoesHeading: 'Option alone is not enough — the serde attributes are what make absence work',
+    whatItDoes: [
+      'A key that was always present becomes a plain field, `pub id: i64`. A key missing from at least one record becomes `Option<T>` with `#[serde(default, skip_serializing_if = "Option::is_none")]`: `default` is what lets deserialisation accept the missing key, and `skip_serializing_if` is what stops a re-serialised record from gaining `"nickname": null` where the input had no key at all. A key present in every record but null somewhere is different — it becomes a bare `Option<T>` with no attributes, because null is allowed but the key itself is not optional, and serde will report an object that omits it.',
+      'Names are snake_cased, and a `rename` attribute appears only when the Rust name differs from the key. A Rust keyword like `type` needs none: it becomes `r#type`, and serde serialises a raw identifier under its unprefixed name, so the wire key is already correct. A key starting with a digit is different — `2fa` becomes `n_2fa`, that is a genuine rename, and the attribute is emitted with the original key.',
+      'Numbers are `i64` or `f64` by the literal; collections are `Vec<T>` and `HashMap<String, T>`; a field the sample shows as two shapes is `serde_json::Value`, and `{}` is `HashMap<String, Value>`. Every struct derives `Debug, Clone, Serialize, Deserialize`, and an import line is written only when the body mentions the type it brings in — a model with no maps contains no `HashMap` import to warn about.',
+    ],
+    featuresHeading: 'What the Rust output contains',
+    features: [
+      'One pub struct per object shape deriving Debug, Clone, Serialize, Deserialize',
+      'Option with default and skip_serializing_if on keys that can be missing',
+      'Option without attributes on keys that can be null',
+      'serde rename only where the Rust name differs from the key',
+      'Raw identifiers for Rust keywords, with no redundant rename',
+      'i64 and f64 chosen from the source literal',
+      'Vec, HashMap and serde_json::Value only where the sample needs them',
+      'Imports derived from the emitted body instead of assumed',
+      'A pub type alias when the root is not an object',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate Rust structs from JSON',
+    howIntro: 'Paste, name the root, then read the two kinds of Option — they decode differently.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'A response or a representative fixture. Syntax errors arrive with a line and column, and nothing is generated until the document parses.',
+      },
+      {
+        title: 'Set the root name',
+        body: 'The top-level struct. Nested structs are named from their keys, singularised for array items, with a numeric suffix when two keys would collide.',
+      },
+      {
+        title: 'Read which Options carry attributes',
+        body: 'An Option with `default` tolerates a missing key; an Option without it requires the key to exist and only tolerates null. Both are `Option<T>` in the type system, so the difference lives entirely in the attribute — do not delete it when you tidy the file.',
+      },
+      {
+        title: 'Copy models.rs into the crate',
+        body: 'You need serde with the derive feature, and serde_json when the structs mention Value. If the file contains no rename, no default and no skip, the serde dependency is the only thing standing between it and plain Rust.',
+      },
+    ],
+    table: {
+      heading: 'How a field is annotated, by what the sample showed',
+      caption: 'The serde attributes for each nullable and optional case, and what happens in both directions.',
+      head: ['Sample evidence', 'Generated field', 'Round trip'],
+      rows: [
+        ['Always present, not null', '`pub id: i64,`', 'Key required on decode; always written on encode.'],
+        ['Absent from some records', '`Option<i64>` with `default` and `skip_serializing_if`', 'Absent in, absent out.'],
+        ['Present in every record, null somewhere', '`pub avatar: Option<String>,`', 'Null decodes; an object without the key is an error.'],
+        ['Key `user_id`', '`pub user_id: String,`', 'Snake_case already matches, so no rename.'],
+        ['Key `userId`', '`#[serde(rename = "userId")] pub user_id: String,`', 'The attribute keeps the wire name.'],
+        ['Key `type`', '`pub r#type: String,`', 'A raw identifier serialises as `type`; no rename needed.'],
+        ['Key `2fa`', '`#[serde(rename = "2fa")] pub n_2fa: bool,`', 'The digit prefix is a real rename.'],
+        ['Two shapes in one field', '`pub value: Value,`', 'Match on it where it is read.'],
+        ['An empty object `{}`', '`pub metadata: HashMap<String, Value>,`', 'An open dictionary.'],
+      ],
+      foot: 'Row three surprises people: without default, serde treats a missing key as an error even for an Option. The attribute is emitted only where the sample actually showed absence.',
+    },
+    privacyNote:
+      'Structs are generated from text in this tab — a payload with production identifiers or internal field names never leaves the machine, and there is no upload to audit.',
+    faqs: [
+      {
+        question: 'Why does the Option field also need serde(default)?',
+        answer:
+          'Because Option handles null, not absence. Serde requires every key to be present unless the field has a default; `default` supplies None when the key is missing. The two attributes cover opposite directions — `default` for decoding a missing key, `skip_serializing_if` for omitting a None on encode — and a field that was present-but-null deliberately gets neither, so a missing key still fails.',
+      },
+      {
+        question: 'Why skip_serializing_if instead of just default?',
+        answer:
+          'Round-trip fidelity. With only `default`, parsing then serialising an object that never had the key writes `"nickname": null` into it, which some APIs reject and others interpret as an update. The skip attribute restores exactly the absence the input had, so a read-modify-write does not invent fields.',
+      },
+      {
+        question: 'Does the output compile on its own?',
+        answer:
+          'As a module in a crate, yes, given `serde` with the derive feature and `serde_json` when a Value appears. The derive macros come from serde, so no extra import is required. Without those crates the attributes are unknown to rustc and the file will not build — the derives are the dependency.',
+      },
+      {
+        question: 'Why r#type rather than a rename?',
+        answer:
+          'A raw identifier lets a keyword be a field name, and serde serialises `r#type` under the name `type`, so the key already matches and a rename would be redundant. A key that genuinely changes shape — `2fa` to `n_2fa`, or `userId` to `user_id` — does get the attribute, because there the identifier and the key differ.',
+      },
+      {
+        question: 'When does a field become serde_json::Value?',
+        answer:
+          'When the sample shows two unrelated shapes in the same key, or only ever null. Value keeps whatever arrived without inventing a type, and every read then needs a match or an accessor with a fallback. It is the honest type for that evidence, and the decisions list names the JSON path.',
+      },
+      {
+        question: 'Why i64 and f64 instead of i32 and f32?',
+        answer:
+          'JSON numbers carry no width, and i32 overflows on millisecond timestamps and on many identifiers, while f32 cannot represent all integers up to 2^24. Widening never corrupts a payload that fits; narrowing can. Literals beyond even the i64 range are reported instead of being silently clamped.',
+      },
+    ],
+    specs: [
+      {
+        label: 'serde — Field attributes',
+        href: 'https://serde.rs/field-attrs.html',
+        detail: 'rename, default and skip_serializing_if — the three attributes this generator writes.',
+      },
+      {
+        label: 'serde — Derive',
+        href: 'https://serde.rs/derive.html',
+        detail: 'What Serialize and Deserialize derive from the struct, and the crate feature they need.',
+      },
+      {
+        label: 'serde_json — Value',
+        href: 'https://docs.rs/serde_json/latest/serde_json/enum.Value.html',
+        detail: 'The dynamic type used for mixed and null-only fields.',
+      },
+      {
+        label: 'The Rust Reference — Identifiers',
+        href: 'https://doc.rust-lang.org/reference/identifiers.html',
+        detail: 'Raw identifiers and their unprefixed serialised name.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-go/', name: 'JSON to Go', blurb: 'Struct tags instead of serde attributes.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'Number precision before it reaches i64.' },
+      { path: '/use-cases/data-migration/', name: 'Data migration tools', blurb: 'Where an optional field becomes a required one.' },
+    ],
+  },
+
+  'json-to-csharp': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste a payload and get C# classes for `System.Text.Json`: PascalCase properties, `[JsonPropertyName]` only where the name had to change, `long?` and `string?` where the sample allows null, and initialisers that keep strings and collections non-null.',
+    whatItDoesHeading: 'Two naming systems, one attribute, and initialisers that decide the default',
+    whatItDoes: [
+      'Properties are PascalCase, and the original key goes into `[JsonPropertyName]` only when the two differ — `user_id` becomes `UserId` with the attribute, while `Email` stays `Email` with none. A key starting with a digit cannot be a C# identifier at all, so it gains an `N` prefix (`2fa` becomes `N2fa`), which is also a rename and also annotated. The attribute is what System.Text.Json matches on; the property name is only how your code refers to it.',
+      'Nullability is written into the type: `long?`, `double?`, `bool?` and `string?` where the sample showed null or absence, plain `long`, `double`, `bool` and `string` otherwise. Then the initialisers close the remaining gap: a non-nullable `string` starts as `= "";` and a non-nullable `List<T>` or `Dictionary<...>` starts as `= new();`, so a missing key never leaves a null that throws on the first enumeration. If you need to tell "absent" from "empty", delete the initialiser — the class makes that choice visible instead of forcing it.',
+      'Collections are `List<T>` and `Dictionary<string, T>`; a field the sample shows as two shapes is `JsonElement`, and `{}` is `Dictionary<string, JsonElement>`. Usings appear only for the namespaces the file actually uses: `System.Text.Json.Serialization` for the attribute, `System.Text.Json` for JsonElement, `System.Collections.Generic` for collections. A file with no rename and no collections begins directly with the class.',
+    ],
+    featuresHeading: 'What the C# output contains',
+    features: [
+      'One public class per object shape with get and set properties',
+      'JsonPropertyName only where the C# name differs from the key',
+      'An N prefix for keys that cannot start a C# identifier',
+      'long, double and bool for values the sample never nulls',
+      'Nullable value types and string? where the sample allows null',
+      'Empty-string and new() initialisers on non-nullable members',
+      'List and Dictionary for arrays and id-keyed objects',
+      'JsonElement for mixed fields and for an empty object',
+      'Usings emitted only for namespaces the file actually uses',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate C# classes from JSON',
+    howIntro: 'Paste, name the root, then look at which members got an initialiser and which were left nullable.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'One response or a fixture. The parser reports the first error with line and column, and generation waits for a valid document.',
+      },
+      {
+        title: 'Set the root class name',
+        body: 'The top-level class. Nested classes are named from their keys, singularised for array items, with a numeric suffix on collision.',
+      },
+      {
+        title: 'Check initialisers against nullable types',
+        body: '`= ""` and `= new()` mean the member is non-nullable and a missing key leaves an empty value; `?` means null is expected. If you need the distinction between absent and empty for one field, declare that field nullable and drop its initialiser.',
+      },
+      {
+        title: 'Copy or download Models.cs',
+        body: 'Drop it into a nullable-enabled project. `[JsonPropertyName]` is a System.Text.Json attribute, so use that serializer rather than Newtonsoft without changing the attributes.',
+      },
+    ],
+    table: {
+      heading: 'What the generator writes for each shape',
+      caption: 'Property declarations for the JSON forms that force a decision, and the value a missing key leaves behind.',
+      head: ['Sample', 'Generated property', 'Missing key leaves'],
+      rows: [
+        ['`"user_id"`', '`[JsonPropertyName("user_id")] public string UserId { get; set; } = "";`', 'An empty string, not null.'],
+        ['`"Email"`', '`public string Email { get; set; } = "";`', 'No attribute: the names already match.'],
+        ['`"2fa"`', '`[JsonPropertyName("2fa")] public bool N2fa { get; set; }`', 'false, the default bool.'],
+        ['Integer never null', '`public long Stars { get; set; }`', '0.'],
+        ['Integer null somewhere', '`public long? Stars { get; set; }`', 'null.'],
+        ['Key absent from some records', '`public long? Stars { get; set; }`', 'null; absence forces the nullable type.'],
+        ['`"tags": ["a"]`', '`public List<string> Tags { get; set; } = new();`', 'An empty list rather than a null one.'],
+        ['Object keyed by UUIDs', '`public Dictionary<string, Session> Sessions { get; set; } = new();`', 'An empty dictionary.'],
+        ['Two shapes in one field', '`public JsonElement Value { get; set; }`', 'default JsonElement; check ValueKind.'],
+      ],
+      foot: 'The first and seventh rows are why the initialisers exist: a missing key produces an empty value instead of a NullReferenceException one line later.',
+    },
+    privacyNote:
+      'Classes are generated from text in this tab. A payload with customer records or internal identifiers never reaches a server, and there is no request to log.',
+    faqs: [
+      {
+        question: 'Does the = "" initialiser change deserialisation?',
+        answer:
+          'Yes, and deliberately. When the key is missing, System.Text.Json leaves the initialised value in place, so `Name` is an empty string rather than null. That is what keeps a non-nullable property honest without a constructor. If you need to distinguish absent from empty, declare the property `string?` and delete the initialiser.',
+      },
+      {
+        question: 'Do I need nullable reference types enabled?',
+        answer:
+          'For the `string?` annotations to mean anything, yes — enable `<Nullable>enable</Nullable>`. Without it, `string` and `string?` are the same type to the compiler and you get a warning about the annotation instead of enforcement. With it enabled, properties typed as a nested class have no initialiser and will raise the usual non-nullable warning until you fill them or mark them `T?` — that warning is accurate, since a missing key really does leave them null.',
+      },
+      {
+        question: 'Why classes rather than records?',
+        answer:
+          'A record implies value equality and, in the positional form, a constructor — design decisions about how the type is used rather than facts about the JSON. The properties and attributes carry over unchanged if you prefer `record`; replace `class` and keep the body.',
+      },
+      {
+        question: 'Will this work with Newtonsoft.Json?',
+        answer:
+          'The class shape does; `[JsonPropertyName]` does not. Newtonsoft reads its own `[JsonProperty]` and ignores the System.Text.Json attribute, so every renamed property would deserialise as null. Pick one serializer and use its attribute instead of layering both.',
+      },
+      {
+        question: 'What is JsonElement for?',
+        answer:
+          'A field whose sample showed two unrelated shapes, or only null. JsonElement keeps the raw value, so you inspect `ValueKind` and read the shape that actually arrived rather than guessing one. Every access needs that check, which is the cost the decisions list warns about by naming the path.',
+      },
+      {
+        question: 'Why do collections get new() but numbers do not?',
+        answer:
+          'Because a null List throws on the first enumeration or Count, while a long that defaults to 0 is harmless and a bool that defaults to false is usually what an absent flag means anyway. The initialisers target the types where null is both plausible — a missing key — and immediately dangerous.',
+      },
+    ],
+    specs: [
+      {
+        label: 'Microsoft Learn — JsonPropertyNameAttribute',
+        href: 'https://learn.microsoft.com/en-us/dotnet/api/system.text.json.serialization.jsonpropertynameattribute',
+        detail: 'The attribute this generator emits exactly on the properties whose names changed.',
+      },
+      {
+        label: 'Microsoft Learn — System.Text.Json overview',
+        href: 'https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/overview',
+        detail: 'How properties are matched by name and how missing members are left at their default.',
+      },
+      {
+        label: 'Microsoft Learn — Nullable reference types',
+        href: 'https://learn.microsoft.com/en-us/dotnet/csharp/nullable-references',
+        detail: 'Why string? needs a nullable-enabled project to be enforced.',
+      },
+      {
+        label: 'Microsoft Learn — JsonElement',
+        href: 'https://learn.microsoft.com/en-us/dotnet/api/system.text.json.jsonelement',
+        detail: 'The dynamic type used for mixed and null-only fields, and the ValueKind check it requires.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-java/', name: 'JSON to Java', blurb: 'The same classes with Jackson annotations.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'What the sample proves, and what it does not.' },
+      { path: '/use-cases/api-debugging/', name: 'API debugging tools', blurb: 'Reading a payload before you commit to its shape.' },
+    ],
+  },
+
+  'json-to-kotlin': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste a payload and get `@Serializable` data classes for kotlinx.serialization: non-null required properties, `= null` defaults exactly where a key can be missing, `@SerialName` only where a name changed, and `JsonElement` for values that refuse one shape.',
+    whatItDoesHeading: 'The default value is the switch that decides whether a key may be absent',
+    whatItDoes: [
+      'In kotlinx.serialization, a property without a default is required: decoding an object that omits the key throws. A property with `= null` is optional: the key may be missing and the value becomes null. The generator maps the sample onto those two facts directly — always present gives `val name: String`, absent from some records gives `val nickname: String? = null`. A key that is present in every record but null somewhere becomes `String?` with no default: null is accepted, absence is not. That difference is one `= null` wide, and it is the whole contract the decoder enforces.',
+      'Names are camelCase. A Kotlin keyword such as `object` becomes a backticked identifier, which is not a rename — the serial name is the identifier without backticks, so no annotation appears. A name that really changed does get `@SerialName("user_id")`: `user_id` to `userId`, or a key beginning with a digit, which becomes `n2fa` because a Kotlin identifier cannot start with one.',
+      'Types are `String`, `Long`, `Double`, `Boolean`, the read-only `List<T>` and `Map<String, T>`, and `JsonElement` for a field the sample shows as two shapes or only as null — `{}` is `Map<String, JsonElement>`. Imports are emitted for what the file uses: `Serializable` always, `SerialName` and `JsonElement` only when they appear in the body, so an unannotated model imports exactly one name.',
+    ],
+    featuresHeading: 'What the Kotlin output contains',
+    features: [
+      'One @Serializable data class per object shape',
+      'Non-null properties for keys present in every record',
+      'A null default exactly where the sample showed a missing key',
+      'Nullable without a default where the key can be null but not absent',
+      'SerialName only where the property name differs from the key',
+      'Backticked identifiers for Kotlin keywords, without an annotation',
+      'Long, Double and Boolean chosen from the source literal',
+      'List, Map and JsonElement in read-only form',
+      'Imports only for the serialization names the file mentions',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate Kotlin data classes from JSON',
+    howIntro: 'Paste, name the root, then check which properties carry a default — that is the optionality contract.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'A response or a representative fixture. The parser reports the first syntax error by line and column; an invalid document produces no class.',
+      },
+      {
+        title: 'Set the root class name',
+        body: 'The top-level data class. Nested classes take their key names, singularised for array items, with a numeric suffix when two keys collide.',
+      },
+      {
+        title: 'Check the defaults, not just the question marks',
+        body: '`String? = null` accepts a missing key; `String?` without the default requires the key to be present even though it may hold null. Removing a default from a property is how you turn optional back into required, and it changes behaviour at decode time.',
+      },
+      {
+        title: 'Copy Models.kt into the module',
+        body: 'The serialization compiler plugin and runtime are required for `@Serializable` to do anything; the file itself needs no other dependency. If you encode with a Json configuration that omits defaults, a defaulted property equal to its default will not be written.',
+      },
+    ],
+    table: {
+      heading: 'The default value is the detection switch',
+      caption: 'Property declarations for each presence case, and what the decoder does with a missing key.',
+      head: ['Sample evidence', 'Generated property', 'Missing key decodes to'],
+      rows: [
+        ['String in every record', '`val name: String,`', 'An error: the property is required.'],
+        ['Absent from some records', '`val nickname: String? = null,`', 'null.'],
+        ['Present in every record, null once', '`val avatar: String? ,`', 'An error — the key is required, its value may be null.'],
+        ['Key `user_id`', '`@SerialName("user_id") val userId: String,`', 'The annotation carries the original key.'],
+        ['Key `object`', 'The property `object`, typed `String`', 'Backticks are syntax, not part of the name; no annotation.'],
+        ['Key `2fa`', '`@SerialName("2fa") val n2fa: Boolean,`', 'The digit prefix is a real rename.'],
+        ['`"tags": ["a"]`', '`val tags: List<String>,`', 'An error: the list itself is required.'],
+        ['Object keyed by UUIDs', '`val sessions: Map<String, Session>,`', 'An error: required, but the map may be empty.'],
+        ['Two shapes in one field', '`val value: JsonElement,`', 'An error unless defaulted; decode it where used.'],
+      ],
+      foot: 'The third row is the one that looks wrong at a glance: a nullable property without a default is still required. In kotlinx.serialization the default, not the question mark, is what makes a key optional.',
+    },
+    privacyNote:
+      'Classes are generated from text in this tab, so a payload from a production service — tokens included, if they are in the sample — never leaves the machine.',
+    faqs: [
+      {
+        question: 'Does this compile without the serialization plugin?',
+        answer:
+          'No. `@Serializable` is consumed by the kotlinx.serialization compiler plugin, which generates the serializer class at build time; without the plugin the annotation is inert and a call to decode the type does not compile. Add the plugin and the runtime dependency to the module, then the file works as written.',
+      },
+      {
+        question: 'Why Map and List rather than HashMap and ArrayList?',
+        answer:
+          'kotlinx.serialization fills these properties with read-only implementations and the interface types describe what the model promises: no mutation through the property. If your code needs to add entries, copy into a mutable map at the boundary rather than widening the model.',
+      },
+      {
+        question: 'Missing key versus null value — what exactly does the decoder do?',
+        answer:
+          'A property with `= null` accepts both: the key may be absent or explicitly null. A nullable property without a default accepts null but throws when the key is absent. So the question mark only widens the value; the default is what makes the key optional, which is why the generator emits defaults only for keys the sample showed missing.',
+      },
+      {
+        question: 'Will a defaulted property be written when I encode?',
+        answer:
+          'That depends on the Json configuration, not on the class. kotlinx.serialization can omit values equal to their defaults or write them, and the model does not pin a policy. Decide it where you build the Json instance, because the same class will encode differently under different configurations.',
+      },
+      {
+        question: 'Why JsonElement for a mixed field?',
+        answer:
+          'Because a value the sample shows as two unrelated shapes has no single Kotlin type, and JsonElement decodes any of them without failing. You read the concrete shape where you consume it. The decisions list names the path, so the fallback is a known compromise rather than a surprise.',
+      },
+      {
+        question: 'Why are some property names wrapped in backticks?',
+        answer:
+          'Because the key is a Kotlin keyword, and backticks let it stand as an identifier. The serial name is the identifier without the backticks, so `object` maps to the JSON key `object` with no annotation needed. Only a genuine spelling change — `user_id` to `userId` — gets @SerialName.',
+      },
+    ],
+    specs: [
+      {
+        label: 'kotlinx.serialization — Guide',
+        href: 'https://kotlinlang.org/docs/serialization.html',
+        detail: 'Required and optional properties, and what the compiler plugin generates from @Serializable.',
+      },
+      {
+        label: 'kotlinx.serialization — SerialName',
+        href: 'https://kotlinlang.org/api/kotlinx.serialization/kotlinx-serialization-core/kotlinx.serialization/-serial-name/',
+        detail: 'The rename annotation this generator emits only on properties whose names differ from their keys.',
+      },
+      {
+        label: 'Kotlin — Keywords and backticked identifiers',
+        href: 'https://kotlinlang.org/docs/keyword-reference.html',
+        detail: 'The reserved words that force backticks on a property name.',
+      },
+      {
+        label: 'kotlinx.serialization — JsonElement',
+        href: 'https://kotlinlang.org/api/kotlinx.serialization/kotlinx-serialization-json/kotlinx.serialization.json/-json-element/',
+        detail: 'The dynamic type used for mixed and null-only fields.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-swift/', name: 'JSON to Swift', blurb: 'Codable structs, where absence and null are the same optional.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'What a sample can establish about optionality.' },
+      { path: '/use-cases/api-debugging/', name: 'API debugging tools', blurb: 'Capturing a response worth generating from.' },
+    ],
+  },
+
+  'json-to-swift': {
+    categoryName: 'Code generators',
+    schemaCategory: 'Code generator',
+    intro:
+      'Paste a payload and get `Codable` structs that decode with the synthesised conformance: camelCase properties, `CodingKeys` only when a key could not become a Swift name, and one small `JSONValue` enum for fields whose type varies.',
+    whatItDoesHeading: 'Synthesised Codable is the target — and it has one limitation worth knowing',
+    whatItDoes: [
+      'Each object becomes a `struct` conforming to `Codable` with `let` properties, and decoding works through the initialiser the compiler synthesises — no hand-written parsing. A key that is absent from some records, or null somewhere, becomes an optional such as `String?`: Swift\'s synthesis reads optionals with `decodeIfPresent`, so both cases arrive as nil. The type system cannot say "the key must exist but may be null" without a custom initialiser, so this page emits the type that decodes without failing and says plainly that it cannot tell the two apart.',
+      'Properties are camelCase. When any key cannot be used as a Swift name, the struct gains a `CodingKeys` enum — and Swift requires that enum to list every property once it exists, so the whole mapping is written with unchanged cases bare and only the changed ones given a raw string. A key that is a Swift keyword, `self` for instance, becomes a backticked property and needs no case of its own, because the coding key is the identifier without the backticks.',
+      'Types are `String`, `Int`, `Double`, `Bool`, `[T]` for arrays and `[String: T]` for objects keyed by ids; `{}` becomes `[String: JSONValue]`. A field the sample shows as two shapes is typed `JSONValue`, a small enum emitted after the structs with its own Codable implementation — synthesis needs one static type per property, so this is the only way to let a heterogeneous field decode. Dates and UUIDs stay strings; no decoding strategy is assumed for you.',
+    ],
+    featuresHeading: 'What the Swift output contains',
+    features: [
+      'One struct conforming to Codable per object shape',
+      'let properties for values the decoder fills once',
+      'Optionals for keys that can be missing or null',
+      'CodingKeys only when a key had to change, listing every property',
+      'Backticked property names for Swift keywords, without a mapping',
+      'Int, Double, Bool and String chosen from the source literal',
+      'Array and dictionary syntax instead of generic wrappers',
+      'A JSONValue enum with a Codable implementation for mixed fields',
+      'A typealias when the root is an array, scalar or empty object',
+      'Type, field and optional-field counts beside the output',
+    ],
+    howHeading: 'How to generate Swift structs from JSON',
+    howIntro: 'Paste, name the root, then check whether a CodingKeys block appeared and why.',
+    steps: [
+      {
+        title: 'Paste the JSON',
+        body: 'A response or a fixture. The parser names the first syntax error by line and column, and no struct is generated from a document that does not decode.',
+      },
+      {
+        title: 'Set the root name',
+        body: 'The top-level struct. Nested structs take their key names, singularised for array items, with a numeric suffix when two keys would produce the same type name.',
+      },
+      {
+        title: 'Check the optionals and the CodingKeys block',
+        body: 'Every `T?` is a value the sample saw as null or absent. A CodingKeys enum means at least one key had to change; read which case carries a raw string — that is the field whose wire name differs.',
+      },
+      {
+        title: 'Copy Models.swift into the target',
+        body: 'The file imports Foundation and needs no package dependency: Codable is in the standard library. Decode with `JSONDecoder()`; there is no configuration to match, because no decoding strategy is assumed.',
+      },
+    ],
+    table: {
+      heading: 'What decoding does to each shape',
+      caption: 'Property declarations for the JSON forms that force a decision, and what the synthesised decoder produces.',
+      head: ['Sample evidence', 'Generated property', 'Result for a missing key'],
+      rows: [
+        ['String in every record', '`let name: String`', 'Decoding fails — the key is required.'],
+        ['Absent from some records', '`let nickname: String?`', 'nil.'],
+        ['Present in every record, null once', '`let avatar: String?`', 'nil — indistinguishable from absent.'],
+        ['Key `user_id`', '`let userId: String` plus `case userId = "user_id"`', 'Mapped through CodingKeys.'],
+        ['Key `self`', 'The property `self`, typed `String`', 'Backticks are syntax; no mapping needed.'],
+        ['Key `2fa`', '`let n2fa: Bool` plus `case n2fa = "2fa"`', 'Mapped through CodingKeys.'],
+        ['Two shapes in one field', '`let value: JSONValue`', 'Decodes; switch on the case where used.'],
+        ['An empty object `{}`', '`let metadata: [String: JSONValue]`', 'An empty dictionary.'],
+        ['`"tags": ["a"]`', '`let tags: [String]`', 'An empty array.'],
+      ],
+      foot: 'Rows two and three are the same type on purpose: a custom init(from:) is the only way to treat a missing key differently from a null one in Swift.',
+    },
+    privacyNote:
+      'Structs are generated from text in this tab, so a payload containing production data or private API shapes never leaves the machine — the file you drop onto the editor is read locally.',
+    faqs: [
+      {
+        question: 'Does Swift keep missing and null apart?',
+        answer:
+          'Not in this output. The synthesised decoder reads an optional property with `decodeIfPresent`, so a key that is absent and a key that is explicitly null both produce nil. When the difference matters — a PATCH body where "leave unchanged" is not the same as "set to null" — write a custom `init(from:)` that checks `container.contains(.key)` before decoding.',
+      },
+      {
+        question: 'Why does CodingKeys list every property?',
+        answer:
+          'Because Swift requires it. Once a CodingKeys enum exists, any property it omits is excluded from Codable and the struct stops conforming. One renamed key therefore means every case is listed, with the unchanged ones bare and only the changed ones carrying a raw string.',
+      },
+      {
+        question: 'Why is JSONValue hand-written?',
+        answer:
+          'Because Codable synthesis needs one static type per property and the sample shows two. The enum has cases for string, number, bool, object, array and null, and an initialiser that tries them in a fixed order. It exists only when a field needs it, so most models do not carry it.',
+      },
+      {
+        question: 'What about dates and UUIDs?',
+        answer:
+          'They stay `String`, because JSON has no date or UUID type and the sample cannot tell an RFC 3339 timestamp from a string that looks like one. If every date in your payload is ISO 8601, set `dateDecodingStrategy = .iso8601` on the decoder and change the property to `Date` — doing only one of the two makes decoding fail.',
+      },
+      {
+        question: 'Why let properties instead of var?',
+        answer:
+          'Because the decoder fills them once and the model is read-only afterwards, which is the safer default and lets the compiler catch an accidental reassignment. Change a property to `var` where your code genuinely mutates a copy of the struct.',
+      },
+      {
+        question: 'Do the structs need to be public?',
+        answer:
+          'Only if they cross a module boundary. Swift\'s default internal access is correct for an app target, and making a struct public would also require public members and a public initialiser — which is why the output leaves access control aside rather than half-applying it.',
+      },
+    ],
+    specs: [
+      {
+        label: 'Apple — Codable',
+        href: 'https://developer.apple.com/documentation/swift/codable',
+        detail: 'The composition of Encodable and Decodable that every generated struct conforms to.',
+      },
+      {
+        label: 'Apple — CodingKey',
+        href: 'https://developer.apple.com/documentation/swift/codingkey',
+        detail: 'The protocol behind the CodingKeys enum and its raw string values.',
+      },
+      {
+        label: 'Apple — Decodable',
+        href: 'https://developer.apple.com/documentation/swift/decodable',
+        detail: 'The synthesised init(from:) and what it does with optional properties.',
+      },
+      {
+        label: 'The Swift Programming Language — The Basics',
+        href: 'https://docs.swift.org/swift-book/documentation/the-swift-programming-language/thebasics/',
+        detail: 'Optionals, nil and why the type cannot express presence without a value.',
+      },
+    ],
+    guides: [
+      { path: '/code-generators/json-to-kotlin/', name: 'JSON to Kotlin', blurb: 'A sibling where the default really does track absence.' },
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'What a JSON sample can and cannot prove.' },
+      { path: '/use-cases/test-data/', name: 'Test data tools', blurb: 'Payloads that exercise the optionals you just declared.' },
     ],
   },
 }

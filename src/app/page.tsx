@@ -118,6 +118,42 @@ const TOOL_ROWS: Record<CategoryId, ToolRow[]> = {
       links: [{ text: 'Escape a value', path: '/encoders-decoders/url/' }],
     },
   ],
+  'code-generators': [
+    {
+      label: 'JSON to TypeScript',
+      blurb: 'Interfaces with optional fields marked ?, null-only fields typed unknown. Deduped nested types.',
+      links: [{ text: 'Generate interfaces', path: '/code-generators/json-to-typescript/' }],
+    },
+    {
+      label: 'JSON to Go',
+      blurb: 'Exported structs with json tags, int64/float64 widths, pointers where a field can be null.',
+      links: [{ text: 'Generate structs', path: '/code-generators/json-to-go/' }],
+    },
+    {
+      label: 'JSON to Java & C#',
+      blurb: 'Public fields for Jackson, properties with JsonPropertyName for System.Text.Json. Renamed keys annotated, not dropped.',
+      links: [
+        { text: 'Java classes', path: '/code-generators/json-to-java/' },
+        { text: 'C# classes', path: '/code-generators/json-to-csharp/' },
+      ],
+    },
+    {
+      label: 'JSON to Python & Rust',
+      blurb: 'Dataclasses with Optional defaults, or serde structs with Option and skip_serializing_if.',
+      links: [
+        { text: 'Python dataclasses', path: '/code-generators/json-to-python/' },
+        { text: 'Rust structs', path: '/code-generators/json-to-rust/' },
+      ],
+    },
+    {
+      label: 'JSON to Kotlin & Swift',
+      blurb: 'kotlinx.serialization data classes, or Codable structs with CodingKeys only where a key had to be renamed.',
+      links: [
+        { text: 'Kotlin classes', path: '/code-generators/json-to-kotlin/' },
+        { text: 'Swift structs', path: '/code-generators/json-to-swift/' },
+      ],
+    },
+  ],
 }
 
 const COMPARES_COUNT = Object.keys(GROUPS.compare).length
@@ -172,7 +208,7 @@ export default function HomePage() {
           <FormatterDemo />
         </div>
 
-        <Section id="all-tools" title="All tools" sub="Nine tools, grouped by what you are doing to the data.">
+        <Section id="all-tools" title="All tools" sub="Seventeen tools, grouped by what you are doing to the data.">
           {CATEGORIES.map((category, index) => (
             <div key={category.id}>
               <p className={`text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-slate-500 ${index === 0 ? 'mb-3' : 'mb-3 mt-6'}`}>

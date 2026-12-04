@@ -17,7 +17,7 @@ export function asset(path: string) {
   return `${SITE.url}${path}`
 }
 
-export type CategoryId = 'json-tools' | 'format-converters' | 'encoders-decoders'
+export type CategoryId = 'json-tools' | 'format-converters' | 'encoders-decoders' | 'code-generators'
 
 export type Category = {
   id: CategoryId
@@ -60,6 +60,16 @@ export const CATEGORIES: Category[] = [
     accent: 'bg-emerald-600',
     chip: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
     headline: 'Binary-to-text and URI escaping, done correctly',
+  },
+  {
+    id: 'code-generators',
+    name: 'Code Generators',
+    path: '/code-generators/',
+    letter: 'CG',
+    blurb: 'Turn one JSON sample into typed models for TypeScript, Go, Java, Python, Rust, C#, Kotlin and Swift.',
+    accent: 'bg-amber-600',
+    chip: 'bg-amber-50 text-amber-800 ring-amber-200',
+    headline: 'Model classes from a payload, without hand-typing every field',
   },
 ]
 
@@ -203,6 +213,126 @@ export const TOOLS: ToolDef[] = [
     keywords: ['url encode', 'url decode', 'percent encoding', 'url encoder online', 'encodeURIComponent alternative', 'escape url online'],
     letter: 'URL',
     popular: true,
+  },
+  {
+    slug: 'json-to-typescript',
+    name: 'JSON to TypeScript',
+    path: '/code-generators/json-to-typescript/',
+    category: 'code-generators',
+    h1: 'JSON to TypeScript Interface Generator',
+    title: 'JSON to TypeScript - Generate Interfaces Online | FmtTools',
+    description:
+      'Turn a JSON payload into TypeScript interfaces: nested types named from your keys, optional fields marked with ?, null unions and Record<string, T> for id-keyed objects. Free, in-browser.',
+    summary:
+      'Writes interface declarations for every object shape in the sample, unions the types found for each field, and keeps numbers as number while telling you where that is unsafe.',
+    keywords: ['json to typescript', 'json to interface', 'typescript interface generator', 'json to ts type', 'generate types from json'],
+    letter: 'TS',
+    popular: true,
+  },
+  {
+    slug: 'json-to-go',
+    name: 'JSON to Go Struct',
+    path: '/code-generators/json-to-go/',
+    category: 'code-generators',
+    h1: 'JSON to Go Struct Generator',
+    title: 'JSON to Go Struct - json Tags & Pointer Fields | FmtTools',
+    description:
+      'Generate Go structs from JSON with exported field names, json tags that keep the original keys, int64 and float64 types, and pointers for nullable or sometimes-missing fields.',
+    summary:
+      'One struct per object shape, a json tag on every field, omitempty plus a pointer when a key is absent from some records, and map[string]T for objects keyed by ids.',
+    keywords: ['json to go', 'json to go struct', 'go struct generator', 'json to golang', 'generate go struct online'],
+    letter: 'GO',
+    popular: false,
+  },
+  {
+    slug: 'json-to-java',
+    name: 'JSON to Java',
+    path: '/code-generators/json-to-java/',
+    category: 'code-generators',
+    h1: 'JSON to Java Class Generator',
+    title: 'JSON to Java Classes - Jackson Annotations | FmtTools',
+    description:
+      'Build Java classes from a JSON sample: one public class with public fields, boxed types where a value can be null, and @JsonProperty only where the Java name has to differ.',
+    summary:
+      'Camel-cases each key into a Java field, annotates the fields whose name had to change, boxes primitives where a value can be null, and keeps nested classes in the same file.',
+    keywords: ['json to java', 'json to java class', 'java class generator', 'json to pojo', 'generate java model from json'],
+    letter: 'JV',
+    popular: false,
+  },
+  {
+    slug: 'json-to-python',
+    name: 'JSON to Python',
+    path: '/code-generators/json-to-python/',
+    category: 'code-generators',
+    h1: 'JSON to Python Dataclass Generator',
+    title: 'JSON to Python Dataclasses - Type Hints | FmtTools',
+    description:
+      'Turn JSON into Python dataclasses with type hints, snake_case field names, Optional[float] = None for fields that can be missing, and nested classes in dependency order.',
+    summary:
+      'Reorders fields so required ones come first, annotates anything that can be absent, and uses Dict, List and Any only where your payload actually needs them.',
+    keywords: ['json to python', 'json to dataclass', 'python class generator', 'json to python model', 'generate dataclass from json'],
+    letter: 'PY',
+    popular: false,
+  },
+  {
+    slug: 'json-to-rust',
+    name: 'JSON to Rust',
+    path: '/code-generators/json-to-rust/',
+    category: 'code-generators',
+    h1: 'JSON to Rust Struct Generator',
+    title: 'JSON to Rust Structs - serde Derives & Options | FmtTools',
+    description:
+      'Generate Rust structs from JSON with serde derives, snake_case fields, rename attributes that preserve the original keys, and Option<T> for absent or nullable values.',
+    summary:
+      'Derives Serialize and Deserialize on every struct, uses raw identifiers for Rust keywords, and only imports HashMap or serde_json::Value when the sample needs them.',
+    keywords: ['json to rust', 'json to rust struct', 'rust serde generator', 'json to serde struct', 'generate rust struct from json'],
+    letter: 'RS',
+    popular: false,
+  },
+  {
+    slug: 'json-to-csharp',
+    name: 'JSON to C#',
+    path: '/code-generators/json-to-csharp/',
+    category: 'code-generators',
+    h1: 'JSON to C# Class Generator',
+    title: 'JSON to C# Classes - System.Text.Json Attributes | FmtTools',
+    description:
+      'Create C# classes from JSON with PascalCase properties, JsonPropertyName attributes for the original keys, nullable types for optional values, and JsonElement for mixed fields.',
+    summary:
+      'Emits properties with get and set, initialises string and collection members so deserialisation never produces null, and uses List<T> or Dictionary<string, T> where the data is a collection.',
+    keywords: ['json to c#', 'json to csharp class', 'c# class generator', 'json to poco', 'generate c# model from json'],
+    letter: 'C#',
+    popular: false,
+  },
+  {
+    slug: 'json-to-kotlin',
+    name: 'JSON to Kotlin',
+    path: '/code-generators/json-to-kotlin/',
+    category: 'code-generators',
+    h1: 'JSON to Kotlin Data Class Generator',
+    title: 'JSON to Kotlin Data Classes - kotlinx.serialization | FmtTools',
+    description:
+      'Generate @Serializable Kotlin data classes from JSON: nullable types with = null defaults for optional keys, @SerialName only when a name changes, and backticks for keywords.',
+    summary:
+      'Builds one data class per object shape, keeps required properties non-null, and types any field whose JSON has several shapes as JsonElement so decoding never fails on it.',
+    keywords: ['json to kotlin', 'json to kotlin data class', 'kotlin data class generator', 'kotlinx serialization json', 'generate kotlin model'],
+    letter: 'KT',
+    popular: false,
+  },
+  {
+    slug: 'json-to-swift',
+    name: 'JSON to Swift',
+    path: '/code-generators/json-to-swift/',
+    category: 'code-generators',
+    h1: 'JSON to Swift Struct Generator',
+    title: 'JSON to Swift Structs - Codable Models Online | FmtTools',
+    description:
+      'Build Swift Codable structs from a JSON sample: camelCase properties, CodingKeys only for keys that change, optionals for missing values, and a small JSONValue enum for mixed fields.',
+    summary:
+      'Generates structs that decode with the synthesised Codable conformance, plus a JSONValue enum for fields whose type varies, so the model compiles without extra dependencies.',
+    keywords: ['json to swift', 'json to codable', 'swift struct generator', 'json to swift model', 'generate codable struct from json'],
+    letter: 'SW',
+    popular: false,
   },
 ]
 
@@ -549,10 +679,9 @@ export function breadcrumbsFor(path: string): Crumb[] {
   const sitePage = SITE_PAGES[path]
   if (sitePage) return [{ name: 'Home', path: '/' }, { name: sitePage, path }]
   const segments = path.split('/').filter(Boolean)
-  if (segments[0] === 'json-tools' || segments[0] === 'format-converters' || segments[0] === 'encoders-decoders') {
-    const category = CATEGORIES.find((c) => c.id === segments[0])
-    if (category) crumbs.push({ name: category.name, path: category.path })
-  } else if (segments[0] === 'learn') {
+  const category = CATEGORIES.find((c) => c.path === `/${segments[0]}/`)
+  if (category) crumbs.push({ name: category.name, path: category.path })
+  else if (segments[0] === 'learn') {
     crumbs.push({ name: 'Format Guides', path: '/learn/' })
   } else if (segments[0] === 'use-cases') {
     crumbs.push({ name: 'Use Cases', path: '/use-cases/' })
