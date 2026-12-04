@@ -187,7 +187,7 @@ export function Footer() {
         <nav aria-label="Tools">
           <h2 className="text-[0.6875rem] font-bold uppercase tracking-wider text-slate-500">Tools</h2>
           <ul className="mt-3 space-y-1.5">
-            {TOOLS.map((tool) => (
+            {TOOLS.filter((tool) => tool.category !== 'code-generators').map((tool) => (
               <li key={tool.slug}>
                 <a href={tool.path} className="text-sm text-slate-600 transition hover:text-blue-700">
                   {tool.name}
