@@ -156,4 +156,39 @@ export const CATEGORY_COPY: Record<CategoryId, CategoryCopy> = {
       { name: 'Tools for migrating data between systems', path: '/use-cases/data-migration/', blurb: 'Where inferred types stop matching the destination.' },
     ],
   },
+  'markup-tools': {
+    indexTitle: 'SQL, HTML & CSS Formatters and Converters | FmtTools',
+    indexDescription:
+      'Format or minify SQL, convert INSERT rows to JSON, move between HTML and Markdown, re-indent HTML and shrink CSS — every page states what it will not touch before you paste.',
+    heading: 'Markup and query tools',
+    intro:
+      'Two kinds of text land here: queries you have to read before you dare run them, and markup you have to hand to someone else. The SQL pages re-indent a statement without altering what is inside quotes, reduce it to one line, or read INSERT rows out into a JSON array keyed by the declared columns. The markup pages move the other way: HTML to Markdown, Markdown back to an HTML fragment, an indented HTML copy with every tag reproduced exactly, and a CSS file with comments and dead whitespace removed but not one value rewritten. Where a converter cannot express something — a merged table cell, a raw HTML tag in Markdown source, an SQL expression that is not a literal — the page says so rather than approximating it.',
+    angle: [
+      'The SQL pages change only what is not quoted: string literals, comments and quoted identifiers print exactly as typed, and the minifier keeps MySQL /*! */ hints because the server executes them.',
+      'The HTML pages never repair your markup: tags come back exactly as written, so a missing close tag stays missing instead of being silently invented.',
+      'Markdown output follows CommonMark plus GFM tables, and raw HTML inside Markdown source is escaped rather than passed through, so the converted fragment cannot execute what the source contained.',
+    ],
+    faqs: [
+      {
+        question: 'Does the SQL formatter validate my query?',
+        answer:
+          'No. It re-indents tokens; it does not connect to a database, knows no dialect grammar and does not check table or column names. A misspelled keyword is printed as an ordinary word, and nothing is flagged. The one page that must parse structure is SQL to JSON, and it reports the line and column of each INSERT it cannot read rather than guessing.',
+      },
+      {
+        question: 'What happens to HTML tables that Markdown cannot represent?',
+        answer:
+          'Merged cells lose their span: a cell with colspan or rowspan appears once in source order, and short rows are padded with empty cells. A table with no header row gets an empty header line, because a GFM pipe table is defined by its delimiter row. Anything inside a cell that Markdown has no syntax for is unwrapped to this text. For a table whose meaning depends on the merged cells, keep the HTML rather than replace it with pipes.',
+      },
+      {
+        question: 'Does the CSS minifier shorten colours or drop units?',
+        answer:
+          'No. It removes comments and whitespace and nothing else: #ffffff stays #ffffff, 0px stays 0px, and url(...) and quoted strings come through byte for byte. The space before a colon is kept when a selector needs it, so a :hover and a:hover do not collapse into the same rule. Compressing values is left to build tools such as cssnano or Lightning CSS, which make those rewrites deliberately and can be configured.',
+      },
+    ],
+    reading: [
+      { name: 'JSON: The Complete Specification Guide', path: '/learn/json/', blurb: 'The number and string rules SQL rows are mapped onto.' },
+      { name: 'Tools for debugging HTTP APIs', path: '/use-cases/api-debugging/', blurb: 'Where HTML arrives when you expected JSON.' },
+      { name: 'Tools for reading structured logs', path: '/use-cases/log-analysis/', blurb: 'Turning line-delimited output into something queryable.' },
+    ],
+  },
 }

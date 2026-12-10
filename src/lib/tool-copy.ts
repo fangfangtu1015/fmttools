@@ -2045,4 +2045,846 @@ export const TOOL_COPY: Record<string, ToolCopy> = {
       { path: '/use-cases/test-data/', name: 'Test data tools', blurb: 'Payloads that exercise the optionals you just declared.' },
     ],
   },
+
+  'sql-formatter': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Formatter',
+    intro:
+      'Paste a query that arrived as one line — or five different indentation styles in one file — and read it clause by clause: every clause starts a line, joins and their conditions sit one level in, and a `CASE` expression lines its branches up under the `CASE`. Strings, comments and quoted identifiers come back exactly as typed, and formatting the output a second time changes nothing.',
+    whatItDoesHeading: 'Whitespace changes; the text inside quotes does not',
+    whatItDoes: [
+      'The layout follows the statement. `SELECT` keeps its list one level in, `FROM` starts a line, each `JOIN` and its `ON`/`USING` condition sit one level under `FROM`, `WHERE` is followed by its `AND` and `OR` lines, and `GROUP BY`, `ORDER BY` and `SET` put their columns or assignments one level in. A `CASE` expression indents `WHEN` and `ELSE` one level deeper and returns `END` to the line that opened the `CASE`, so a conditional buried in a select list still shows where it ends. `INSERT` writes one tuple per line under `VALUES`, and `UNION`/`UNION ALL` start a new block.',
+      'Nothing between quotes is touched. Single-quoted strings keep their content and their doubled quotes; double-quoted, backtick and bracketed identifiers keep theirs; a PostgreSQL dollar-quoted body is treated as one opaque value; line and block comments stay attached where they were written. The output is stable — a second pass produces the same text — and the keyword-case option rewrites only words on a fixed keyword list, so `upper` and `lower` change clause words while `preserve` leaves the file exactly as typed, including a column that happens to be named `key` or `set`.',
+      'It does not check the query. There is no connection, no dialect grammar and no catalog: a misspelled keyword is laid out like an ordinary word, `SELCT` is not flagged, and a table that does not exist raises nothing. What was broken before is broken after, only easier to read. DDL is re-spaced but not laid out clause by clause — a `CREATE TABLE` stays on one line with its columns — and vendor syntax it does not recognise is spaced as tokens, not interpreted.',
+    ],
+    featuresHeading: 'What the formatted output guarantees',
+    features: [
+      'One clause per line: FROM, WHERE, GROUP BY, ORDER BY, SET',
+      'Joins and their ON conditions indented one level in',
+      'CASE branches indented; END returned to the CASE line',
+      'Subqueries indented one level inside their parentheses',
+      'INSERT tuples printed one per line under VALUES',
+      'String, identifier and dollar-quoted content untouched',
+      'Both comment styles preserved where they were written',
+      'Keyword case: upper, lower or exactly as written',
+      'Indent with 2 spaces, 4 spaces or a tab',
+      'Byte-stable: formatting the output a second time changes nothing',
+    ],
+    howHeading: 'How to format a SQL query',
+    howIntro: 'Three steps, and one check that proves nothing else changed.',
+    steps: [
+      {
+        title: 'Paste the statement',
+        body: 'One query or a migration file with several statements. Line breaks in the input do not matter; the formatter decides them from the tokens.',
+      },
+      {
+        title: 'Choose keyword case and indentation',
+        body: 'Upper-case keywords make clause boundaries visible in a long query; `preserve` is for a file whose existing case must not churn in review. Two spaces is the common default; a tab suits editors that render tabs at your preferred width.',
+      },
+      {
+        title: 'Read the result for structure',
+        body: 'Each line should begin with the clause it belongs to. A word standing where you expected a clause keyword is the misspelling the formatter will not flag.',
+      },
+      {
+        title: 'Copy or download the file',
+        body: 'The output goes to the clipboard or a .sql download. Because formatting is stable, running the same settings twice produces identical text, so it can sit in a pre-commit step without creating diffs of diffs.',
+      },
+    ],
+    table: {
+      heading: 'Where each construct lands',
+      caption: 'The indent levels the formatter applies, using the default two-space indent.',
+      head: ['Construct', 'Position', 'Example line'],
+      rows: [
+        ['SELECT list', 'one level in', '`  u.email,`'],
+        ['JOIN and ON', 'one level in under FROM', '`  LEFT JOIN orders o` / `  ON o.user_id = u.id`'],
+        ['WHERE conditions', 'AND and OR one level in', '`  AND u.vip = TRUE`'],
+        ['CASE', 'WHEN and ELSE one level deeper than CASE', '`    WHEN u.active THEN \'yes\'`'],
+        ['GROUP BY, ORDER BY, SET', 'columns one level in', '`  u.id,`'],
+        ['Subquery', 'one level in inside the parentheses', '`  SELECT` / `    id`'],
+        ['CREATE TABLE', 'statement type not split into clauses', '`CREATE TABLE t(id int, ...)` stays one line'],
+      ],
+      foot: 'Indent width changes the number of spaces, not the structure; the relative levels are the same with 2, 4 or a tab.',
+    },
+    privacyNote:
+      'The statement is formatted in this tab and never sent anywhere. A proprietary query, a schema fragment or a production access key pasted by mistake stays on the machine — there is no upload to intercept.',
+    faqs: [
+      {
+        question: 'Does the formatter validate SQL?',
+        answer:
+          'No. It has no connection, no dialect grammar and no catalog of tables or columns, so it cannot tell a typo from a custom keyword. It lays out what it reads and reports nothing about correctness. If you need validation, run the query against the database or a dialect parser — this page answers only "what does the text say".',
+      },
+      {
+        question: 'Can formatting change what my query does?',
+        answer:
+          'The output is the input tokens in the same order with different whitespace and, if you asked for it, rewritten case on known keywords. Nothing inside a string, identifier or comment is edited, and no token is added or removed. The one way to change behaviour is the keyword-case option on an identifier that collides with a keyword, such as a column named `key` or `set` — if your schema does that, use `preserve`.',
+      },
+      {
+        question: 'Why does CREATE TABLE stay on one line?',
+        answer:
+          'Because the layout is defined for query statements — SELECT, INSERT, UPDATE, DELETE and their clauses. DDL is re-spaced but not broken into a column-per-line form, so a long CREATE TABLE is readable only as far as the statement itself is short. Format the DDL by hand, or split the columns one per line before pasting.',
+      },
+      {
+        question: 'What happens to comments?',
+        answer:
+          'They stay where they were: a trailing `-- note` remains at the end of its line, and a block comment between tokens keeps its position on the line it shared. A comment on its own line in the source is not moved next to a clause, because guessing which clause it belonged to would be an edit, not formatting.',
+      },
+      {
+        question: 'Does it handle dollar-quoted PostgreSQL bodies?',
+        answer:
+          'Yes. `$tag$ ... $tag$` is recognised as one value and printed exactly as written, including newlines inside it, so a function body or a dynamic SQL string is never re-indented. A single `$1` placeholder is not a dollar quote and is printed as the token it is.',
+      },
+      {
+        question: 'Why is there no dialect selector?',
+        answer:
+          'Because the layout rules used here — keyword lines, join indentation, CASE indentation — are the same across the common dialects. Where dialects disagree, the formatter does not decide: it preserves the original token text. The option that does change text, keyword case, applies to a fixed list of words that all of these dialects share.',
+      },
+    ],
+    specs: [
+      {
+        label: 'PostgreSQL — Lexical Structure',
+        href: 'https://www.postgresql.org/docs/current/sql-syntax-lexical.html',
+        detail: 'String constants, quoted identifiers, dollar quoting and comments: the token boundaries the layout is not allowed to cross.',
+      },
+      {
+        label: 'PostgreSQL — SELECT',
+        href: 'https://www.postgresql.org/docs/current/sql-select.html',
+        detail: 'The clause order the output follows, from WITH through LIMIT and OFFSET.',
+      },
+      {
+        label: 'MySQL — Comments',
+        href: 'https://dev.mysql.com/doc/refman/8.4/en/comments.html',
+        detail: 'The `--`, `#` and `/* */` forms that are recognised as comments and kept in place.',
+      },
+      {
+        label: 'MySQL — String Literals',
+        href: 'https://dev.mysql.com/doc/refman/8.4/en/string-literals.html',
+        detail: 'Quoting and escape rules — the reason a backslash inside a string is never interpreted here.',
+      },
+    ],
+    guides: [
+      { path: '/markup-tools/sql-minify/', name: 'SQL Minify', blurb: 'Take the formatted statement back to a single line for transport.' },
+      { path: '/markup-tools/sql-to-json/', name: 'SQL to JSON', blurb: 'Read INSERT rows out of the same file as JSON objects.' },
+    ],
+  },
+
+  'sql-minify': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Minifier',
+    intro:
+      'Paste a formatted query or a migration file and get one line back: comments removed, whitespace reduced to the spaces the tokens actually need. Nothing inside quotes changes, statements keep their semicolons, and MySQL executable comments survive because the server runs them.',
+    whatItDoesHeading: 'What comes out, token by token',
+    whatItDoes: [
+      'Words keep their spelling and case — a lowercase `select` stays lowercase — and only the order of tokens is kept, never changed. A space remains where removing it would join two tokens: between two words, between a number and a following word, and after a quoted value when the next token could attach to it. Around operators, commas, parentheses and semicolons the spaces go, so `a = 1` becomes `a=1` and `a, b` becomes `a,b`. A comment removed from between two words leaves one space behind, so `a/**/b` becomes `a b` rather than `ab`.',
+      'Quoted values are opaque. A single-quoted string, a double-quoted, backtick or bracketed identifier, and a PostgreSQL dollar-quoted body are copied byte for byte, so a semicolon, a `--` or a `/*` inside a string cannot truncate the statement or start a comment. Comments are removed except two forms that SQL engines treat as instructions: MySQL `/*! ... */` version comments, whose contents the server executes, and optimizer hints written as `/*+ ... */`, which change the execution plan in MySQL 8 and Oracle. Both are kept as written; every other comment is dropped and counted.',
+      'The script is not rewritten: statements stay in order, nothing is combined or re-terminated, and each keeps its own semicolon. Minification does not validate or explain — a statement with a syntax error comes out smaller and still broken — and on a file with several statements the whole thing becomes one line, which is what a diff or a fixture file wants and what a reviewer does not. Keep the formatted original for reading and minify for transport.',
+    ],
+    featuresHeading: 'What minification removes and keeps',
+    features: [
+      'One line of output with ordinary comments removed',
+      'A space only where two tokens would otherwise merge',
+      'Keywords keep the case they were written in',
+      'String and identifier contents byte-for-byte',
+      'Dollar-quoted PostgreSQL bodies treated as opaque',
+      'MySQL /*! */ version comments preserved',
+      'Optimizer hints written as /*+ */ preserved',
+      'Every statement-ending semicolon kept',
+      'Statements not combined, reordered or rewritten',
+      'Input and output byte counts reported',
+    ],
+    howHeading: 'How to minify a SQL file',
+    howIntro: 'Paste, check the byte count, copy. The output is one line by design.',
+    steps: [
+      {
+        title: 'Paste the script',
+        body: 'One statement or a whole migration file. Comments and indentation are what will be removed; line breaks inside strings are part of the string and are kept.',
+      },
+      {
+        title: 'Check that the statement count matches',
+        body: 'Each `;` outside quotes survives, so the number of semicolons in the output should equal the number before. If it does not, a comment or string in the source ended early.',
+      },
+      {
+        title: 'Copy the line',
+        body: 'The result is meant for a fixture, a transport payload or a size comparison. A query that needs review should be read in the formatted version, not here.',
+      },
+    ],
+    table: {
+      heading: 'What happens to each token type',
+      caption: 'The complete rule set: only the rows in the last three groups survive unchanged.',
+      head: ['Input', 'In the output'],
+      rows: [
+        ['`-- line comment`', 'removed; one space left if it separated two words'],
+        ['`/* block comment */`', 'removed, with the same space guard'],
+        ['`/*! ... */`', 'kept exactly as written (MySQL executes it)'],
+        ['`/*+ ... */`', 'kept exactly as written (optimizer hint)'],
+        ['Quoted tokens: `\'text\'`, `"ident"`, backtick names, `$tag$ ... $tag$`', 'byte for byte, never inspected'],
+        ['Indentation and newlines', 'reduced to one space between tokens that need it'],
+        ['Keyword case', 'left exactly as written'],
+        ['Semicolons', 'kept at the end of every statement'],
+      ],
+      foot: 'The minifier never rewrites a value, a keyword or an identifier; if a character is not whitespace or a removed comment, it appears in the output in the same position.',
+    },
+    privacyNote:
+      'Minification happens in this tab. A query containing credentials, internal host names or customer data is never uploaded, and there is no request to log it.',
+    faqs: [
+      {
+        question: 'Is it safe to run minified SQL?',
+        answer:
+          'The tokens and their order are unchanged, so the statement means the same thing unless it depended on a removed comment — and the two comment forms engines act on, `/*! */` and `/*+ */`, are preserved. If your scripts carry directives in some other comment syntax, check the source before running: any remaining `/* */` directive was treated as an ordinary comment and removed.',
+      },
+      {
+        question: 'Why is there still a space after my string?',
+        answer:
+          'Because removing it could merge tokens. Two adjacent quoted strings separated by a space would become an escaped quote inside one string if the space vanished; a string followed by a word could form a prefixed literal such as `N\'x\'`. The minifier keeps a single space wherever a token boundary would otherwise disappear.',
+      },
+      {
+        question: 'Does it handle several statements?',
+        answer:
+          'Yes, and the output is one line for the whole file: `SELECT 1;SELECT 2;`. Semicolons inside strings are not statement separators, so a file whose statements contain quoted semicolons is not split at the wrong place. Nothing is added between statements.',
+      },
+      {
+        question: 'Why does my keyword case look odd?',
+        answer:
+          'Because the minifier does not change it. If the source mixes `SELECT` and `select`, the output mixes them in the same places; case normalisation is a formatting decision and belongs to the [SQL formatter](/markup-tools/sql-formatter/), which offers upper, lower and preserve.',
+      },
+      {
+        question: 'Will it shorten a long query much?',
+        answer:
+          'The savings come from indentation and comments, and the page reports the exact byte count rather than a promise: a tightly written query may shrink only a few percent, a commented and indented migration substantially. Values, strings and identifiers are never shortened, so a file dominated by string data will not compress by much.',
+      },
+    ],
+    specs: [
+      {
+        label: 'MySQL — Comments',
+        href: 'https://dev.mysql.com/doc/refman/8.4/en/comments.html',
+        detail: 'The `--`, `#`, `/* */` forms and the `/*! */` executable comment that is preserved.',
+      },
+      {
+        label: 'PostgreSQL — Lexical Structure',
+        href: 'https://www.postgresql.org/docs/current/sql-syntax-lexical.html',
+        detail: 'Dollar quoting, string constants and comment nesting — the boundaries that must survive minification.',
+      },
+      {
+        label: 'MySQL — String Literals',
+        href: 'https://dev.mysql.com/doc/refman/8.4/en/string-literals.html',
+        detail: 'Why a string is treated as opaque: the backslash rules differ between engines and none are applied here.',
+      },
+    ],
+    guides: [
+      { path: '/markup-tools/sql-formatter/', name: 'SQL Formatter', blurb: 'The readable version you keep for review.' },
+      { path: '/markup-tools/sql-to-json/', name: 'SQL to JSON', blurb: 'Turn the INSERT statements inside a seed file into data.' },
+    ],
+  },
+
+  'sql-to-json': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Converter',
+    intro:
+      'You have INSERT statements — a seed file, a fixture, a few rows copied out of a client — and you need them as JSON. The converter reads the column list and every VALUES row into an array of objects, one per row, and refuses the clauses whose values only a database could know.',
+    whatItDoesHeading: 'A literal row in, a JSON object out',
+    whatItDoes: [
+      'The declared column list becomes the keys, in its order, and each tuple becomes one object in an array. Values keep their JSON type: a string loses only its SQL escaping (`\'\'` becomes one quote), `TRUE` and `FALSE` become booleans, `NULL` becomes null, and a numeric literal is written with its exact digits — `1.50` keeps the trailing zero, `1e3` stays `1e3`, and a 19-digit integer keeps all 19 digits instead of passing through a floating-point number. Several INSERTs for the same table merge into one array; when the input names different tables, the output is an object with one array per table name.',
+      'The input must be INSERT statements. A statement with no column list is refused, because there are no keys to name; `INSERT ... SELECT` and `DEFAULT VALUES` have no literal rows to read; and a value that is an expression — `now()`, `1 + 2`, `DEFAULT`, a hex literal or a number with a leading zero — is rejected with its line instead of evaluated. A file that also contains other statements, such as `CREATE TABLE` or `SET`, is refused at the line of the first one rather than silently dropping it, and a row whose value count differs from its column list is refused with the row number.',
+      'Nothing is output until every statement has been read, so a file with one bad row gives you the errors and no partial array to paste into a fixture by accident. Strings follow standard SQL: two single quotes in a row become one, and backslash sequences are left as written, because standard SQL does not define them and MySQL and PostgreSQL disagree about what `\\n` means. If a MySQL dump relied on escapes, the backslash arrives in the JSON; decode it in the database, not here.',
+    ],
+    featuresHeading: 'What the conversion reads and refuses',
+    features: [
+      'INSERT ... VALUES rows become a JSON array of objects',
+      'The declared column list names every key, in order',
+      'TRUE, FALSE and NULL map to JSON true, false and null',
+      'Numeric literals written with their exact digits',
+      'INSERTs for one table merged into a single array',
+      'Different tables grouped under an object keyed by name',
+      'Expressions, DEFAULT, hex and leading zeros rejected',
+      'Non-INSERT statements refused at their line',
+      'Value-count mismatches reported with the row number',
+      'Warning when an integer passes 2^53 − 1',
+    ],
+    howHeading: 'How to turn INSERT statements into JSON',
+    howIntro: 'Paste, fix what the error list names, then copy or download the array.',
+    steps: [
+      {
+        title: 'Paste the INSERT statements',
+        body: 'A seed file works as it is, comments included. Anything that is not an INSERT is reported at its line; remove or split that statement and paste again.',
+      },
+      {
+        title: 'Read the error list before the output',
+        body: 'Each rejected row, expression or count mismatch is reported with its line number. The converter does not guess a value, so a statement it cannot read produces an error rather than a plausible-looking object.',
+      },
+      {
+        title: 'Check the shape',
+        body: 'One table produces an array of objects. Several tables produce one object whose properties are the table names. Empty input produces nothing, not an empty array.',
+      },
+      {
+        title: 'Copy or download the JSON',
+        body: 'The result is plain RFC 8259 JSON: validate it with the [JSON validator](/json-tools/validator/) if it is going into a fixture, or take it into a spreadsheet with the [JSON to CSV converter](/format-converters/json-to-csv/).',
+      },
+    ],
+    table: {
+      heading: 'How each SQL literal becomes JSON',
+      caption: 'The complete mapping, including the literals that are rejected rather than converted.',
+      head: ['SQL value', 'JSON output', 'Note'],
+      rows: [
+        ['`\'O\'\'Brien\'`', '`"O\'Brien"`', 'Doubled quote unescaped.'],
+        ['`42`, `-12.5`, `1.50`, `1e3`', 'the same digits', 'Never routed through a float; trailing zeros survive.'],
+        ['`TRUE` / `FALSE`', '`true` / `false`', 'Keyword case does not matter.'],
+        ['`NULL`', '`null`', 'Distinct from the string `"NULL"`.'],
+        ['`9007199254740993`', '`9007199254740993`', 'Emitted, with a warning that JavaScript will round it.'],
+        ['`\'a\\nb\'`', '`"a\\\\nb"`', 'Backslash kept as written; no escape expansion.'],
+        ['`now()`, `1 + 2`, `DEFAULT`', '—', 'Rejected with the line number.'],
+        ['`0x1F`, `012`', '—', 'Hex and leading zeros have no exact JSON number form.'],
+      ],
+      foot: 'Rejected values are never approximated: a guessed timestamp or truncated ID in a fixture is worse than an error that tells you which row to fix.',
+    },
+    privacyNote:
+      'The INSERT text is read in this tab. A seed file containing customer rows, tokens or internal ids never leaves the machine, so the conversion itself creates no copy outside your disk.',
+    faqs: [
+      {
+        question: 'Why is my output an object instead of an array?',
+        answer:
+          'Because the input names more than one table. A JSON document needs one root, so each table becomes a property holding its rows: `{ "users": [...], "tags": [...] }`. For a single array, convert one table at a time or split the statements and paste the table you need.',
+      },
+      {
+        question: 'Can it read a full mysqldump or pg_dump file?',
+        answer:
+          'Only if the parts you paste are INSERT statements. A dump also carries `CREATE TABLE`, `SET`, `LOCK TABLES` and similar statements, and the converter refuses the first one it meets instead of skipping it, because a partially converted dump would be missing data without saying so. Cut the INSERT blocks out of the file, or convert table by table.',
+      },
+      {
+        question: 'Why can it not evaluate now() or 1 + 2?',
+        answer:
+          'Because those values are produced by the database at insert time, not present in the file. Any answer would be invented: `now()` has no timestamp until it runs, and `1 + 2` depends on numeric types the text does not carry. The page rejects the row with its line so the fixture keeps only values that were actually written down.',
+      },
+      {
+        question: 'What happens to very large integers?',
+        answer:
+          'They are written with every digit. RFC 8259 lets a number carry any precision, but the page warns when a value passes 2^53 − 1 (9007199254740991), because `JSON.parse` in JavaScript and most JSON libraries store numbers as doubles and will round the last digits. If the value is an identifier, treat it as a string in the consumer or keep it this side of the round trip.',
+      },
+      {
+        question: 'Are duplicate column names allowed?',
+        answer:
+          'No. Two columns with the same name cannot both become the same JSON key without one overwriting the other, so the statement is refused with an error naming the column. Fix the INSERT rather than accept a document in which one value has silently won.',
+      },
+      {
+        question: 'Does it preserve column order?',
+        answer:
+          'Yes. Keys appear in the order of the declared column list in every row, and rows keep the order they were written in. Order carries no meaning in JSON, but it makes a diff of two converted files readable — which is usually why a seed file is being converted in the first place.',
+      },
+    ],
+    specs: [
+      {
+        label: 'PostgreSQL — INSERT',
+        href: 'https://www.postgresql.org/docs/current/sql-insert.html',
+        detail: 'The column list and VALUES forms the converter reads, and the clauses it does not support.',
+      },
+      {
+        label: 'MySQL — INSERT',
+        href: 'https://dev.mysql.com/doc/refman/8.4/en/insert.html',
+        detail: 'The same statement shape; the column list and tuple syntax are shared across these engines.',
+      },
+      {
+        label: 'RFC 8259 — JSON',
+        href: 'https://datatracker.ietf.org/doc/html/rfc8259',
+        detail: 'The document grammar the output has to satisfy, including the number rules behind the precision warning.',
+      },
+      {
+        label: 'PostgreSQL — Numeric Types',
+        href: 'https://www.postgresql.org/docs/current/datatype-numeric.html',
+        detail: 'Why a database column can hold more digits than a JSON consumer keeps: the exact and floating types on the source side.',
+      },
+    ],
+    guides: [
+      { path: '/learn/json/', name: 'JSON: the complete specification guide', blurb: 'Numbers, duplicate keys and what a JSON consumer will do to them.' },
+      { path: '/json-tools/validator/', name: 'JSON Validator', blurb: 'Check the converted array before it becomes a fixture.' },
+      { path: '/format-converters/json-to-csv/', name: 'JSON to CSV', blurb: 'Take the same rows into a spreadsheet once they are JSON.' },
+    ],
+  },
+  'html-to-markdown': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Converter',
+    intro:
+      'Paste the HTML behind a page and get Markdown that renders the same prose: headings, lists, tables, links and code blocks keep their structure, while classes, IDs and inline styles disappear. It is the shortest path from a documentation page into a README or a static-site repo without retyping a word.',
+    whatItDoesHeading: 'Structure is translated; presentation is dropped',
+    whatItDoes: [
+      'Every element with a Markdown equivalent is converted to it: `h1` through `h6` become ATX headings, `strong` and `em` become bold and italic markers, `del` and `s` become strikethrough, `pre` and `code` become fenced blocks — a `language-` or `lang-` class on the code element becomes the fence tag — and lists become `-` or numbered items. Elements with no equivalent are unwrapped: the wrapper disappears, its text stays. Attributes other than `href`, `src`, `alt`, `title` and the code language class have nowhere to go in Markdown and are not carried.',
+      'Tables become GFM pipe tables, with alignment taken from an `align` attribute or a `text-align` declaration in the cell style. Two things change shape. `colspan` and `rowspan` are ignored rather than redistributed, so a merged cell counts as one cell and everything after it in that row shifts left, with an empty cell padded at the end. And a table with no header row is given an empty header line, because GFM requires a delimiter row before any data.',
+      'Anything that is not prose is removed: `script`, `style`, `head`, `title`, `meta`, `link`, `base`, `template`, `noscript`, `iframe`, `object` and `embed` are dropped with their contents, and comments never reach the output. A link or image whose URL starts with `javascript:`, `vbscript:` or `data:` — except `data:image/` — keeps its text but loses the target. A `<br>` becomes two trailing spaces, the CommonMark hard break, because a plain newline in Markdown renders as a space.',
+    ],
+    featuresHeading: 'What survives the conversion',
+    features: [
+      'ATX headings from h1 through h6',
+      'Bold, italic and strikethrough from strong, b, em, i, del, s and strike',
+      'Fenced code blocks tagged with the language from a language- or lang- class',
+      'Inline code fenced with enough backticks to survive a backtick in the content',
+      'Ordered lists that keep the numbering given by a start attribute',
+      'Nested lists indented to the width of the parent marker',
+      'GFM pipe tables with alignment from align or text-align',
+      'Blockquotes, horizontal rules, links and images with titles',
+      'br elements turned into CommonMark hard breaks',
+      'script, style, head and iframe content removed entirely',
+    ],
+    howHeading: 'How to convert HTML to Markdown',
+    howIntro: 'Paste markup, not rendered text — the tags are the input.',
+    steps: [
+      {
+        title: 'Paste the HTML source',
+        body: 'Use View Source, or copy `outerHTML` from the inspector. Selecting text on the rendered page copies only the words and loses every tag, which leaves nothing to convert.',
+      },
+      {
+        title: 'Check the outline first',
+        body: 'Headings and lists are the structures that convert without loss, so they show whether the parser saw the page you expected. If the outline is wrong, you probably pasted a fragment of one element — paste its container instead.',
+      },
+      {
+        title: 'Read the table notes',
+        body: 'A merged cell has become one cell, and a headerless table has gained an empty header line. Those are the two changes that can alter meaning; repair the rows by hand where the grid was load-bearing.',
+      },
+      {
+        title: 'Copy the Markdown',
+        body: 'The output is a fragment: no front matter, no file title, no wrapper. Paste it under whatever heading structure the repository already uses, or save it as a `.md` file.',
+      },
+    ],
+    table: {
+      heading: 'What each HTML form becomes',
+      caption: 'Representative input, the exact Markdown written, and what Markdown has no place for.',
+      head: ['HTML in', 'Markdown out', 'What is lost'],
+      rows: [
+        ['`<h2>Install</h2>`', '`## Install`', 'The id, class and data- attributes.'],
+        ['`<strong>note</strong>`', '`**note**`', 'Nothing — the emphasis survives.'],
+        ['`<a href="/docs/" title="Docs">read</a>`', '`[read](/docs/ "Docs")`', 'target, rel and every other attribute.'],
+        ['`<img src="a.png" alt="Arch" />`', '`![Arch](a.png)`', 'width, height and loading attributes.'],
+        ['`<pre><code class="language-js">…</code></pre>`', 'A fenced block tagged js', 'Highlighting markup inside the block, if any.'],
+        ['`<ol start="3">` with two items', 'A list numbered from 3', 'The reversed and type attributes.'],
+        ['`<td colspan="2">x</td>`', 'One cell in the pipe table', 'The span: later cells shift left.'],
+        ['`<table>` with no th cells', 'A pipe table with an empty header line', 'The fact that there was no header.'],
+        ['`<div class="card">text</div>`', '`text`', 'The wrapper and everything the class meant.'],
+        ['`<br>` inside a paragraph', 'Two trailing spaces', 'Nothing — this is the hard break.'],
+      ],
+      foot: 'Rows lose attributes because Markdown has nowhere to write them; keeping raw HTML instead would make the same file render differently in different Markdown flavours.',
+    },
+    privacyNote:
+      'The HTML is converted in this tab, so internal pages and unpublished templates pass through without being uploaded.',
+    faqs: [
+      {
+        question: 'What happens to elements Markdown has no syntax for?',
+        answer:
+          'They are unwrapped: the element disappears and its text children stay in place, so a button, a styled div and a custom element all arrive as their text. The converter never emits raw tags — a tag in the output would be honoured by some Markdown renderers and shown as text by others, so the result would depend on where it lands. The text always survives; the tag does not.',
+      },
+      {
+        question: 'Why did my table lose its header?',
+        answer:
+          'It never had one. GFM tables require a header row, so the converter writes an empty one above your data — `|  |  |` followed by the delimiter row and then your rows. If the first row was meant to be a header, change its cells to `th` in the source and convert again.',
+      },
+      {
+        question: 'What happens to colspan and rowspan?',
+        answer:
+          'They are ignored, not redistributed. A `<td colspan="2">x</td>` counts as one cell, so the cells after it move one column left and the row is padded with an empty cell at the end: under a three-column header, `<tr><td colspan="2">x</td><td>y</td></tr>` becomes `| x | y |  |`. If the merged cells carried meaning, rebuild those rows after conversion.',
+      },
+      {
+        question: 'Is the Markdown safe to render if the HTML was untrusted?',
+        answer:
+          'Links and images with `javascript:`, `vbscript:` or `data:` URLs — other than `data:image/` — keep their text and lose the target, and script, style, iframe, object and embed content never reaches the output. That covers what the converter emits. It cannot judge the prose: harmless link text can point at a hostile domain, so review the text as you would any submitted content.',
+      },
+      {
+        question: 'Does a line break in the HTML stay a line break?',
+        answer:
+          'Only when it is a `<br>`. A newline between words is whitespace in HTML and in Markdown alike, so it becomes a space. A `<br>` is written as two trailing spaces before the newline, which is the CommonMark hard break. Many editors strip trailing whitespace on save, so check the file after committing it.',
+      },
+      {
+        question: 'What happens to entities and Markdown-like characters?',
+        answer:
+          'Entities are decoded: `&amp;` becomes `&`, `&copy;` becomes ©, and numeric references become their characters. Characters that would start Markdown syntax are backslash-escaped, so a literal `*` stays a literal star and a paragraph line beginning with `#` does not silently become a heading.',
+      },
+    ],
+    specs: [
+      {
+        label: 'CommonMark 0.31.2 — Hard line breaks',
+        href: 'https://spec.commonmark.org/0.31.2/#hard-line-breaks',
+        detail: 'Why a br has to become two trailing spaces: a single newline is a space to a Markdown renderer.',
+      },
+      {
+        label: 'CommonMark 0.31.2 — Fenced code blocks',
+        href: 'https://spec.commonmark.org/0.31.2/#fenced-code-blocks',
+        detail: 'The fence form and the info string that the language class becomes.',
+      },
+      {
+        label: 'GFM — Tables extension',
+        href: 'https://github.github.com/gfm/#tables-extension-',
+        detail: 'The delimiter row and alignment colons, and the header row GFM requires.',
+      },
+      {
+        label: 'WHATWG HTML — Syntax',
+        href: 'https://html.spec.whatwg.org/multipage/syntax.html',
+        detail: 'What counts as a tag, an attribute and a comment on the input side.',
+      },
+    ],
+    guides: [
+      { path: '/markup-tools/markdown-to-html/', name: 'Markdown to HTML', blurb: 'The same structure in the other direction, and what it cannot rebuild.' },
+      { path: '/markup-tools/html-formatter/', name: 'HTML Formatter', blurb: 'Make the source readable before converting it.' },
+    ],
+  },
+  'markdown-to-html': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Converter',
+    intro:
+      'Paste Markdown and get an HTML fragment that renders it the way GitHub does — headings, tables, task lists, reference links and fenced code included — with raw HTML in the source turned into visible text instead of live markup.',
+    whatItDoesHeading: 'CommonMark and the GitHub extensions, output as a fragment',
+    whatItDoes: [
+      'The blocks: ATX headings written with `#` and setext headings underlined with `=` or `-`, paragraphs, blockquotes, ordered and unordered lists with nesting, GFM pipe tables, fenced code in backticks or tildes, and code indented by four spaces. The inline forms: emphasis, strong emphasis, strikethrough, code spans with any length of backtick, inline links with titles, reference links in full, collapsed and shortcut form, images, and angle-bracket autolinks such as `<https://example.com>`. Task items get a disabled checkbox, and an ordered list starting at 3 keeps `start="3"`.',
+      'The output is a fragment: no doctype, no `html`, `head` or styles. A fenced block keeps its language as a `language-` class for whatever highlighter the destination page loads, but no colours are applied, no heading ids are added and no table of contents is generated. What CommonMark and GFM do not define — footnotes, definition lists, smart quotes, math — is not attempted; the source text passes through as written.',
+      'HTML in the source is escaped, not passed through: a pasted `<div>` arrives as the text `&lt;div&gt;`, so a README from an unknown repository cannot inject a script or an event handler. Link and image targets using `javascript:`, `vbscript:` or `data:` — other than `data:image/` — keep their text but lose the `href` or `src`. Between these two rules, nothing written in the Markdown can execute script in the output.',
+    ],
+    featuresHeading: 'What the fragment contains',
+    features: [
+      'ATX and setext headings from h1 to h6',
+      'GFM pipe tables with alignment from the delimiter row',
+      'Task list items rendered as disabled checkboxes',
+      'Reference links in full, collapsed and shortcut form',
+      'Fenced code blocks tagged with a language class',
+      'Four-space indented code blocks',
+      'Angle-bracket autolinks for https, mailto and similar schemes',
+      'Raw HTML escaped to text instead of passed through',
+      'javascript, vbscript and data URLs defused in links and images',
+      'Ordered lists that keep a non-default start number',
+    ],
+    howHeading: 'How to render Markdown as HTML',
+    howIntro: 'Paste the Markdown, check that each construct was understood, then move the fragment into your page shell.',
+    steps: [
+      {
+        title: 'Paste the Markdown source',
+        body: 'The source, not a rendered preview. Text copied from a rendered page has already lost its markers and will come back as plain paragraphs.',
+      },
+      {
+        title: 'Check the block structure',
+        body: 'Headings, lists, quotes and code blocks appear in the order you wrote them. A construct the converter does not implement — a footnote reference, for instance — stays literal text, which is the signal that it was not interpreted.',
+      },
+      {
+        title: 'Check links and embedded HTML',
+        body: 'A raw tag should be visible as text, and a `javascript:` link should have lost its `href`. Both are deliberate. If you need either, adjust the generated HTML rather than the Markdown.',
+      },
+      {
+        title: 'Copy the fragment',
+        body: 'Paste it inside an existing body, template or CMS field. There is no doctype or head, so it adds markup to a page; it does not replace one.',
+      },
+    ],
+    table: {
+      heading: 'The Markdown forms this converter implements',
+      caption: 'Each construct, the exact HTML written for it, and the rule that decides the form.',
+      head: ['Markdown', 'HTML written', 'Why this form'],
+      rows: [
+        ['`# Title`', '`<h1>Title</h1>`', 'ATX heading; six levels.'],
+        ['A line underlined with =', '`<h1>…</h1>`', 'Setext syntax; --- gives h2.'],
+        ['`[text](/url "title")`', '`<p><a href="/url" title="title">text</a></p>`', 'A lone line becomes a paragraph.'],
+        ['`[text][id]` plus a definition line', '`<p><a href="/target">text</a></p>`', 'The definition is consumed, not printed.'],
+        ['`![alt](img.png)`', '`<p><img src="img.png" alt="alt" /></p>`', 'Written self-closing.'],
+        ['`- [x] done`', '`<input type="checkbox" disabled="" checked="" />`', 'The list gains contains-task-list.'],
+        ['`| a | b |` with a delimiter row', '`<table>` with `thead` and `tbody`', 'The delimiter row fixes the column count.'],
+        ['`|:--|--:|`', 'Cells with `style="text-align: left"` and right', 'Alignment is inline style, not an attribute.'],
+        ['`<https://example.com>`', '`<p><a href="https://example.com">https://example.com</a></p>`', 'Angle-bracket autolinks only.'],
+        ['`<div>hi</div>`', '`<p>&lt;div&gt;hi&lt;/div&gt;</p>`', 'Raw HTML is text, never markup.'],
+        ['`**bold**` and `*italic*`', '`<strong>` and `<em>`', 'Underscores work the same way.'],
+      ],
+      foot: 'Footnotes, definition lists and smart quotes are not in this table because they are not implemented; their syntax stays visible as text rather than being guessed at.',
+    },
+    privacyNote:
+      'Rendering happens in this tab, so unpublished drafts and internal documentation never leave the machine.',
+    faqs: [
+      {
+        question: 'Can I paste HTML inside the Markdown?',
+        answer:
+          'It arrives as visible text: `<div class="note">` is written out as `&lt;div class="note"&gt;`. That is deliberate — raw HTML pass-through is the main way a Markdown file smuggles script into a page. If you need real markup, edit the generated fragment or keep a template around it.',
+      },
+      {
+        question: 'Why is a bare URL not a link?',
+        answer:
+          'CommonMark only defines the angle-bracket form, so `<https://example.com>` becomes an anchor and a bare `https://example.com` stays text. Turning every bare URL into a link is a per-renderer extension, and the output sticks to the syntax every CommonMark renderer agrees on.',
+      },
+      {
+        question: 'Why is there no syntax highlighting?',
+        answer:
+          'The fragment marks each fenced block with a `language-` class and does nothing else. Highlighting needs a library and a theme; whatever the destination page loads — Prism, highlight.js, Shiki — reads that class. Adding colours here would mean shipping a highlighter into a page that otherwise has none.',
+      },
+      {
+        question: 'Are task list checkboxes clickable?',
+        answer:
+          'No. They are written `disabled`, which is how GitHub renders task items; the state is fixed when the fragment is generated. Toggling a box needs somewhere to store the change, and that is a different tool.',
+      },
+      {
+        question: 'What is deliberately not supported?',
+        answer:
+          'Footnotes, definition lists, heading ids, tables of contents, smart quotes and math. The first four have no agreed syntax in CommonMark or GFM; smart quotes and math are presentation choices with several competing conventions. Unknown syntax stays literal, so nothing disappears without you seeing it.',
+      },
+      {
+        question: 'Is the fragment safe to put on a page?',
+        answer:
+          'HTML in the source is escaped and the three script-bearing URL schemes are stripped from links and images, so the Markdown cannot introduce executable markup. It can still mislead: legitimate link text can point at a hostile domain. Treat the prose the way you treat any submitted content.',
+      },
+    ],
+    specs: [
+      {
+        label: 'CommonMark 0.31.2 — Setext headings',
+        href: 'https://spec.commonmark.org/0.31.2/#setext-headings',
+        detail: 'The underlined heading form, and why the converter handles two heading syntaxes.',
+      },
+      {
+        label: 'CommonMark 0.31.2 — Autolinks',
+        href: 'https://spec.commonmark.org/0.31.2/#autolinks',
+        detail: 'The angle-bracket link form that is supported, and the scheme rule it follows.',
+      },
+      {
+        label: 'GFM — Tables extension',
+        href: 'https://github.github.com/gfm/#tables-extension-',
+        detail: 'The delimiter row that sets the column count and the alignment.',
+      },
+      {
+        label: 'GFM — Task list items',
+        href: 'https://github.github.com/gfm/#task-list-items-extension-',
+        detail: 'The checkbox markup that goes inside a list item.',
+      },
+    ],
+    guides: [
+      { path: '/markup-tools/html-to-markdown/', name: 'HTML to Markdown', blurb: 'The reverse direction, and which structures survive it.' },
+      { path: '/markup-tools/html-formatter/', name: 'HTML Formatter', blurb: 'Lay out the fragment before it goes into a template.' },
+      { path: '/markup-tools/css-minifier/', name: 'CSS Minifier', blurb: 'Shrink the stylesheet that styles the page it lands in.' },
+    ],
+  },
+  'html-formatter': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Formatter',
+    intro:
+      'Paste minified or badly indented HTML and get the same tags back one block-level element per line, indented as you choose. What changes is whitespace; attributes, comments, `pre` blocks and script or style content are reproduced exactly as written.',
+    whatItDoesHeading: 'A layout pass, not a repair pass',
+    whatItDoes: [
+      'Block elements go on their own lines and their children gain one indent level; inline elements stay in the text flow of their parent. Runs of whitespace in ordinary text collapse to a single space — HTML renders them that way regardless — while tags are printed from the source characters: attribute order, quote style, spaces inside the tag and case all stay as written. Formatting the output a second time produces identical bytes.',
+      'The formatter does not fix what it reads. A missing closing tag, an extra one, or an element in an unexpected parent is laid out as found; tags are never inserted, removed or reordered. The only problems it reports are three lexical ones, each with a line number: an unterminated comment, a `<` that never becomes a tag, and an unterminated closing tag. Structural validity is a validator\'s job, not this page\'s.',
+      '`pre`, `textarea`, `script`, `style`, `title` and `xmp` are raw-text positions: their content is copied verbatim, blank lines and leading spaces included, because whitespace there is content. Indenting a `pre` adds visible spaces; rewriting a `textarea` changes the value it submits; re-indenting a script can change a template literal. Comments and the doctype move to lines of their own and are otherwise untouched.',
+    ],
+    featuresHeading: 'What the layout pass changes and preserves',
+    features: [
+      'Two-space, four-space or tab indentation',
+      'Block elements one per line, children indented under their parent',
+      'Inline elements kept in the surrounding text flow',
+      'Tags reproduced with their attribute order, quoting and case',
+      'pre content copied verbatim, blank lines included',
+      'script, style, textarea and title content never rewritten',
+      'Comments and the doctype placed on their own lines',
+      'No tags inserted, removed or reordered',
+      'Output stable across repeated runs at the same indent',
+      'Unterminated comment, tag and closing tag reported with a line number',
+    ],
+    howHeading: 'How to re-indent HTML',
+    howIntro: 'Paste, pick an indent, read the issue list, copy.',
+    steps: [
+      {
+        title: 'Paste the HTML',
+        body: 'A whole page, a template fragment, or another tool\'s minified output. The input needs complete comments and complete tags — not valid nesting.',
+      },
+      {
+        title: 'Pick 2 spaces, 4 spaces or a tab',
+        body: 'The setting only changes how deep one nesting level is written. At a given setting the output is canonical: the same input always produces the same bytes.',
+      },
+      {
+        title: 'Read the issue list, if there is one',
+        body: 'An issue is one of three lexical failures, with the line where it opens. No issues means the file was read as text — not that it is valid HTML.',
+      },
+      {
+        title: 'Copy the result',
+        body: 'Only whitespace outside `pre` and raw-text elements has changed, so a diff of the formatted file still shows the real edits.',
+      },
+    ],
+    table: {
+      heading: 'Where whitespace changes and where it must not',
+      caption: 'Positions in the document and the rule applied to their whitespace.',
+      head: ['Where', 'Input whitespace', 'Output whitespace'],
+      rows: [
+        ['Between block elements', 'None, one space, or many newlines', 'One newline at the child indent level.'],
+        ['Inside paragraph text', 'Runs of spaces and newlines', 'A single space.'],
+        ['Between inline elements', 'Spaces and newlines', 'A single space — the gap as rendered.'],
+        ['Inside pre', 'Anything, including blank lines', 'Copied verbatim.'],
+        ['Inside script, style, textarea, title', 'Anything, including newlines', 'Copied verbatim.'],
+        ['Inside a comment or the doctype', 'Anything', 'Copied verbatim, on its own line.'],
+        ['Inside a tag', 'Spaces between attributes', 'Exactly as written.'],
+        ['Above and below the document', 'Blank lines', 'Removed.'],
+      ],
+      foot: 'The rule behind every row: whitespace HTML renders as nothing may change; whitespace that is content never does.',
+    },
+    privacyNote:
+      'The page is laid out in this tab. Templates and pages that are not published yet do not leave the machine.',
+    faqs: [
+      {
+        question: 'Does it validate HTML?',
+        answer:
+          'No. It has no concept of which elements may contain which, and it does not check whether a `div` is ever closed. The issue list covers only what stops it reading characters: an unterminated comment, a `<` that never closes into a tag, and an unterminated closing tag. For validity, run the output through the W3C validator.',
+      },
+      {
+        question: 'Why is my pre or textarea content not indented?',
+        answer:
+          'Because their whitespace is content. An added indent inside `pre` renders as extra spaces; inside `textarea` it becomes part of the submitted value; inside a script it can change a template literal. The surrounding tags are placed on their own lines; the content between them is copied untouched.',
+      },
+      {
+        question: 'What happens to tags that are out of order?',
+        answer:
+          'They are printed as written. The indentation of following lines returns to the level of the closest open element the closing tag matches, but no tag is moved, added or removed. The layout is a view of the file, not a correction of it.',
+      },
+      {
+        question: 'What does the tag count mean?',
+        answer:
+          'Every start tag and every closing tag the layout reaches. A `div` pair counts two, a void element such as `br` counts one, and a `pre` or `script` block counts one for the whole block because its content is handled as raw text. Comments and the doctype are not counted. It measures input size, not validity.',
+      },
+      {
+        question: 'Is the output byte-stable when formatted twice?',
+        answer:
+          'Yes. At the same indent setting, the second pass finds nothing to change — including `pre` and raw-text content, which is copied rather than re-indented.',
+      },
+      {
+        question: 'Will it touch inline CSS or JSON-LD?',
+        answer:
+          'No. Attribute values, including a `style` attribute, are never rewritten, and a script block — JSON-LD included — is copied verbatim. To shrink a stylesheet, use the CSS Minifier; this page moves whitespace only.',
+      },
+    ],
+    specs: [
+      {
+        label: 'WHATWG HTML — Syntax',
+        href: 'https://html.spec.whatwg.org/multipage/syntax.html',
+        detail: 'The lexical rules for tags, attributes and comments that the formatter has to read.',
+      },
+      {
+        label: 'WHATWG HTML — Void elements',
+        href: 'https://html.spec.whatwg.org/multipage/syntax.html#void-elements',
+        detail: 'Elements with no closing tag, which never open an indentation level.',
+      },
+      {
+        label: 'WHATWG HTML — Raw text elements',
+        href: 'https://html.spec.whatwg.org/multipage/syntax.html#raw-text-elements',
+        detail: 'The elements whose content is text, not markup — copied verbatim here.',
+      },
+      {
+        label: 'WHATWG HTML — Comments',
+        href: 'https://html.spec.whatwg.org/multipage/syntax.html#writing:syntax-comments',
+        detail: 'The comment form behind the unterminated-comment error.',
+      },
+    ],
+    guides: [
+      { path: '/markup-tools/html-to-markdown/', name: 'HTML to Markdown', blurb: 'Convert the tidied source without retyping it.' },
+      { path: '/markup-tools/markdown-to-html/', name: 'Markdown to HTML', blurb: 'Generate a fragment, then lay it out here.' },
+      { path: '/markup-tools/css-minifier/', name: 'CSS Minifier', blurb: 'Make the HTML readable while the stylesheet gets smaller.' },
+    ],
+  },
+  'css-minifier': {
+    categoryName: 'Markup and query tools',
+    schemaCategory: 'Minifier',
+    intro:
+      'Paste a stylesheet and get a smaller one that is read the same way: comments, indentation and the last semicolon before each closing brace are removed, while every value, unit, colour and `url()` is written back exactly as it was.',
+    whatItDoesHeading: 'Bytes leave; meaning does not',
+    whatItDoes: [
+      'What goes: comments (except license blocks written `/*! … */`), indentation and newlines, the space after a declaration colon, spaces around commas, and the final semicolon of each block. What stays: every space whose removal would change how the stylesheet is read — between at-rule words such as `screen and`, around the minus in `calc(100% - 2rem)`, before a selector colon in `a :hover`, and inside values such as `0 auto`. Case and quoting are left exactly as they were.',
+      'It does not interpret CSS. `#ffffff` is not shortened to `#fff`, `rgb()` is not folded into hex, units are not dropped from zero values, and shorthands are not invented — each of those rewrites needs property knowledge, and a wrong guess changes rendering without an error. The one normalisation inside values is whitespace the grammar ignores: `rgb(255, 0, 0)` becomes `rgb(255,0,0)` and a comma-separated `font-family` list closes up. It is a byte-level minifier, so a single space can survive between adjacent rules and around combinators where a property-aware tool would remove it.',
+      'An unterminated comment, string or `url(` is reported with the line where it opens — after that point there is no way to know where the construct should have ended. There is no brace-balance check and no validation: a stylesheet missing a closing brace still tokenises and is minified without complaint. The comments-removed count includes only comments that were actually removed; kept `/*!` blocks are not counted.',
+    ],
+    featuresHeading: 'What is removed, kept and left exact',
+    features: [
+      'Comments removed except license blocks written with /*!',
+      'Runs of whitespace reduced to the minimum the grammar needs',
+      'The last semicolon before each closing brace removed',
+      'Space after a declaration colon and around commas removed',
+      'Selector colons kept as written: a :hover stays a descendant selector',
+      'Values never shortened: colours, numbers and units stay as typed',
+      'String and url() contents preserved byte for byte',
+      'At-rules and nested blocks keep their structure',
+      'Unterminated comment, string and url( reported with line numbers',
+      'Byte totals and percent saved shown before you copy',
+    ],
+    howHeading: 'How to minify a stylesheet',
+    howIntro: 'Paste the stylesheet, read the issue list, spot-check selectors, copy.',
+    steps: [
+      {
+        title: 'Paste the stylesheet',
+        body: 'A component block or a full bundle. Comments and indentation are exactly what will go, so a neatly formatted source file is the normal input.',
+      },
+      {
+        title: 'Read the issues',
+        body: 'The only possible reports are an unterminated comment, string or `url(`, each with the opening line. An empty list means the stylesheet was tokenised — it does not mean the CSS is valid.',
+      },
+      {
+        title: 'Spot-check the selectors and values you rely on',
+        body: 'A space before a colon is a descendant selector, and it is kept. `url()` and string contents are untouched. Colours and numbers are never optimised, so an unusual value still appears exactly as typed.',
+      },
+      {
+        title: 'Copy or download styles.min.css',
+        body: '`/*! … */` comments survive, so a license header written that way is still in the file. Everything else is on one line.',
+      },
+    ],
+    table: {
+      heading: 'What is removed, kept and left exact',
+      caption: 'Representative input and the exact output the minifier writes for it.',
+      head: ['Input', 'Output', 'The rule'],
+      rows: [
+        ['`/* note */ a { color: red; }`', '`a{color:red}`', 'Comment gone; colon closed up; last semicolon gone.'],
+        ['`/*! MIT license */`', '`/*! MIT license */`', 'A /*! comment is preserved.'],
+        ['`a :hover { color: blue; }`', '`a :hover{color:blue}`', 'The space makes it a descendant selector.'],
+        ['`a:hover { color: blue; }`', '`a:hover{color:blue}`', 'A pseudo-class; no space is added.'],
+        ['`@media screen and (min-width: 600px)`', '`@media screen and (min-width:600px)`', 'Words stay separated; the condition colon closes up.'],
+        ['`a { margin: 0 auto; }`', '`a{margin:0 auto}`', 'The space in the value is part of it.'],
+        ['`a { color: #ffffff; }`', '`a{color:#ffffff}`', 'No shortening to #fff.'],
+        ['`a { background: rgb(255, 0, 0); }`', '`a{background:rgb(255,0,0)}`', 'Comma spacing goes; the function is untouched.'],
+        ['`a { content: "a  ;  b"; }`', '`a{content:"a  ;  b"}`', 'A string is one token, byte for byte.'],
+        ['`a { background: url("img/a b.png"); }`', '`a{background:url("img/a b.png")}`', 'url() contents are never rewritten.'],
+        ['`a { color: red; } b { color: blue; }`', '`a{color:red} b{color:blue}`', 'The space between adjacent rules remains.'],
+        ['`a { color: red !important; }`', '`a{color:red!important}`', 'The space before !important goes.'],
+      ],
+      foot: 'A byte disappears only when the stylesheet reads the same without it — which is why the saving is smaller than a property-aware minifier would achieve, and why no value can change quietly.',
+    },
+    privacyNote:
+      'The stylesheet is minified in this tab. Nothing is uploaded, and no linked stylesheet or font is fetched.',
+    faqs: [
+      {
+        question: 'Why are colours and numbers left as typed?',
+        answer:
+          'Because shortening is rewriting. `#fff` and `#ffffff` are equivalent today, but folding `rgb()` into hex, dropping units from zeros or merging shorthand requires understanding every property to know when a rewrite is safe — and when it is wrong, the page renders differently with no error. This minifier removes only bytes the CSS grammar ignores.',
+      },
+      {
+        question: 'Which spaces are kept?',
+        answer:
+          'The ones that matter or that the tool does not rebuild: between at-rule keywords (`screen and`), around `+` and `-` in `calc()`, before a selector colon in `a :hover`, inside values like `0 auto`, and between adjacent rules. Selectors are not regenerated, so `.a > .b` keeps its spacing while `.a>.b` stays compact.',
+      },
+      {
+        question: 'Are license comments kept?',
+        answer:
+          'Yes when they start with `/*!`. Everything else is removed, including a `/*# sourceMappingURL` comment — the minified file no longer matches the map, so keeping the reference would be misleading. The removed-comments count excludes the `/*!` blocks.',
+      },
+      {
+        question: 'What are the three errors?',
+        answer:
+          'An unterminated comment, an unterminated string and an unterminated `url(`. Each is reported with the line where it starts. A missing closing brace is not reported: tokenising reaches the end of the file and output is still produced, so a clean issue list does not certify the CSS.',
+      },
+      {
+        question: 'Does it merge or reorder rules?',
+        answer:
+          'No. Rules are written in source order with the same selectors and declarations. Nothing is merged, deduplicated or moved, because any of those changes the cascade. The only statements dropped are stray semicolons with nothing before them.',
+      },
+      {
+        question: 'Do nested at-rules survive?',
+        answer:
+          'Yes. `@media` and `@supports` blocks keep their braces, preludes and nesting, and the declarations inside them are minified by the same rules. The prelude is only whitespace-normalised, so media conditions stay readable and correct.',
+      },
+    ],
+    specs: [
+      {
+        label: 'CSS Syntax Level 3',
+        href: 'https://www.w3.org/TR/css-syntax-3/',
+        detail: 'The token model — comments, strings, url() and whitespace — that decides what can be removed safely.',
+      },
+      {
+        label: 'CSS Values and Units Level 4',
+        href: 'https://www.w3.org/TR/css-values-4/',
+        detail: 'calc() and the spacing rules that make removing whitespace around + and - unsafe.',
+      },
+      {
+        label: 'Media Queries Level 4',
+        href: 'https://www.w3.org/TR/mediaqueries-4/',
+        detail: 'The at-rule prelude whose words and parentheses the minifier leaves intact.',
+      },
+    ],
+    guides: [
+      { path: '/markup-tools/html-formatter/', name: 'HTML Formatter', blurb: 'Make the page readable while the stylesheet gets smaller.' },
+      { path: '/markup-tools/markdown-to-html/', name: 'Markdown to HTML', blurb: 'The fragment this stylesheet will render.' },
+    ],
+  },
 }

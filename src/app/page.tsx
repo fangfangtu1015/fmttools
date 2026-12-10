@@ -154,6 +154,39 @@ const TOOL_ROWS: Record<CategoryId, ToolRow[]> = {
       ],
     },
   ],
+  'markup-tools': [
+    {
+      label: 'SQL Formatter & Minify',
+      blurb: 'One clause per line with CASE and subquery indentation, or the whole statement back on one line. Quoted text untouched.',
+      links: [
+        { text: 'Format SQL', path: '/markup-tools/sql-formatter/' },
+        { text: 'Minify SQL', path: '/markup-tools/sql-minify/' },
+      ],
+    },
+    {
+      label: 'SQL to JSON',
+      blurb: 'INSERT rows become a JSON array of objects, keyed by the column list. Non-literal expressions are rejected, not guessed.',
+      links: [{ text: 'Convert INSERT', path: '/markup-tools/sql-to-json/' }],
+    },
+    {
+      label: 'HTML ⇄ Markdown',
+      blurb: 'Headings, lists, tables, code fences and blockquotes both ways. Scripts and styles dropped on the way out.',
+      links: [
+        { text: 'HTML → Markdown', path: '/markup-tools/html-to-markdown/' },
+        { text: 'Markdown → HTML', path: '/markup-tools/markdown-to-html/' },
+      ],
+    },
+    {
+      label: 'HTML Formatter',
+      blurb: 'Re-indent markup with tags reproduced exactly — nothing added, removed or reordered, pre and script content verbatim.',
+      links: [{ text: 'Indent HTML', path: '/markup-tools/html-formatter/' }],
+    },
+    {
+      label: 'CSS Minifier',
+      blurb: 'Comments and dead whitespace removed; values, units, colours and url() untouched. /*! */ license comments kept.',
+      links: [{ text: 'Minify CSS', path: '/markup-tools/css-minifier/' }],
+    },
+  ],
 }
 
 const COMPARES_COUNT = Object.keys(GROUPS.compare).length
@@ -208,7 +241,7 @@ export default function HomePage() {
           <FormatterDemo />
         </div>
 
-        <Section id="all-tools" title="All tools" sub="Seventeen tools, grouped by what you are doing to the data.">
+        <Section id="all-tools" title="All tools" sub="Twenty-four tools, grouped by what you are doing to the data.">
           {CATEGORIES.map((category, index) => (
             <div key={category.id}>
               <p className={`text-[0.6875rem] font-bold uppercase tracking-[0.08em] text-slate-500 ${index === 0 ? 'mb-3' : 'mb-3 mt-6'}`}>

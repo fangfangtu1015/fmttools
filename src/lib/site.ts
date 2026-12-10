@@ -17,7 +17,7 @@ export function asset(path: string) {
   return `${SITE.url}${path}`
 }
 
-export type CategoryId = 'json-tools' | 'format-converters' | 'encoders-decoders' | 'code-generators'
+export type CategoryId = 'json-tools' | 'format-converters' | 'encoders-decoders' | 'code-generators' | 'markup-tools'
 
 export type Category = {
   id: CategoryId
@@ -70,6 +70,16 @@ export const CATEGORIES: Category[] = [
     accent: 'bg-amber-600',
     chip: 'bg-amber-50 text-amber-800 ring-amber-200',
     headline: 'Model classes from a payload, without hand-typing every field',
+  },
+  {
+    id: 'markup-tools',
+    name: 'Markup & Query',
+    path: '/markup-tools/',
+    letter: 'MQ',
+    blurb: 'Re-indent SQL, HTML and CSS, turn INSERT rows into JSON, and convert between HTML and Markdown.',
+    accent: 'bg-rose-600',
+    chip: 'bg-rose-50 text-rose-800 ring-rose-200',
+    headline: 'Query text and markup, tidied or translated',
   },
 ]
 
@@ -333,6 +343,111 @@ export const TOOLS: ToolDef[] = [
     keywords: ['json to swift', 'json to codable', 'swift struct generator', 'json to swift model', 'generate codable struct from json'],
     letter: 'SW',
     popular: false,
+  },
+  {
+    slug: 'sql-formatter',
+    name: 'SQL Formatter',
+    path: '/markup-tools/sql-formatter/',
+    category: 'markup-tools',
+    h1: 'SQL Formatter and Beautifier',
+    title: 'SQL Formatter Online - Beautify SQL Queries Free | FmtTools',
+    description:
+      'Re-indent SQL with 2-space, 4-space or tab indentation and one clause per line. String literals, comments and quoted identifiers are reproduced exactly. Free, in your browser.',
+    summary:
+      'Breaks a statement at each clause, indents CASE branches and subqueries one level deeper, and leaves every string literal, comment and quoted identifier exactly as written.',
+    keywords: ['sql formatter', 'sql beautifier', 'format sql online', 'sql pretty printer', 'indent sql query'],
+    letter: 'SF',
+    popular: true,
+  },
+  {
+    slug: 'sql-minify',
+    name: 'SQL Minify',
+    path: '/markup-tools/sql-minify/',
+    category: 'markup-tools',
+    h1: 'SQL Minifier',
+    title: 'SQL Minifier Online - Compress SQL Queries Free | FmtTools',
+    description:
+      'Strip comments and redundant whitespace from SQL without altering string literals or quoted identifiers. MySQL /*! */ hints are preserved. Free and in-browser.',
+    summary:
+      'Collapses a formatted statement to one line and removes comments, but never edits what is inside a string literal, a quoted identifier or a MySQL /*! */ version hint.',
+    keywords: ['sql minify', 'minify sql', 'compress sql query', 'sql one line', 'remove sql comments'],
+    letter: 'SM',
+    popular: false,
+  },
+  {
+    slug: 'sql-to-json',
+    name: 'SQL to JSON',
+    path: '/markup-tools/sql-to-json/',
+    category: 'markup-tools',
+    h1: 'SQL INSERT to JSON Converter',
+    title: 'SQL INSERT to JSON Converter Online - Free | FmtTools',
+    description:
+      'Turn INSERT INTO ... VALUES statements into a JSON array, one object per row, keyed by the column list. Numeric literals kept exact, expressions rejected with the reason.',
+    summary:
+      'Reads INSERT statements and maps each row to a JSON object using the declared column list, keeping numbers, strings, booleans and NULL distinct and rejecting expressions it cannot evaluate.',
+    keywords: ['sql to json', 'insert to json', 'convert sql to json online', 'sql insert json', 'sql rows to json'],
+    letter: 'SJ',
+    popular: false,
+  },
+  {
+    slug: 'html-to-markdown',
+    name: 'HTML to Markdown',
+    path: '/markup-tools/html-to-markdown/',
+    category: 'markup-tools',
+    h1: 'HTML to Markdown Converter',
+    title: 'HTML to Markdown Converter Online - Free | FmtTools',
+    description:
+      'Convert HTML to Markdown: headings, lists, tables, fenced code and blockquotes, with scripts, styles and head content dropped and javascript: links defused.',
+    summary:
+      'Emits Markdown for every structure Markdown can express, unwraps the rest to its text, and drops head, script and style content instead of turning it into prose.',
+    keywords: ['html to markdown', 'convert html to markdown', 'html to md', 'html markdown converter online', 'html to markdown table'],
+    letter: 'H→M',
+    popular: true,
+  },
+  {
+    slug: 'markdown-to-html',
+    name: 'Markdown to HTML',
+    path: '/markup-tools/markdown-to-html/',
+    category: 'markup-tools',
+    h1: 'Markdown to HTML Converter',
+    title: 'Markdown to HTML Converter Online - Free | FmtTools',
+    description:
+      'Render Markdown to an HTML fragment: CommonMark blocks and inline syntax, GFM tables, fenced code and hard breaks. Raw HTML in the source is escaped, never passed through.',
+    summary:
+      'Renders CommonMark Markdown plus GFM tables to an HTML fragment, escaping any raw HTML in the source and refusing javascript: and vbscript: link destinations.',
+    keywords: ['markdown to html', 'convert markdown to html', 'md to html', 'markdown html converter online', 'markdown table to html'],
+    letter: 'M→H',
+    popular: true,
+  },
+  {
+    slug: 'html-formatter',
+    name: 'HTML Formatter',
+    path: '/markup-tools/html-formatter/',
+    category: 'markup-tools',
+    h1: 'HTML Formatter and Beautifier',
+    title: 'HTML Formatter Online - Indent & Beautify HTML Free | FmtTools',
+    description:
+      'Re-indent HTML with 2-space, 4-space or tab indentation. Every tag is reproduced exactly — nothing added, removed or reordered — and pre, script and style content stays verbatim.',
+    summary:
+      'Indents each tag at its nesting depth and reproduces the tag text byte for byte, leaving pre, textarea, script and style content exactly as it was.',
+    keywords: ['html formatter', 'html beautifier', 'format html online', 'indent html', 'html pretty print'],
+    letter: 'HF',
+    popular: true,
+  },
+  {
+    slug: 'css-minifier',
+    name: 'CSS Minifier',
+    path: '/markup-tools/css-minifier/',
+    category: 'markup-tools',
+    h1: 'CSS Minifier',
+    title: 'CSS Minifier Online - Compress CSS Free | FmtTools',
+    description:
+      'Remove comments, whitespace and redundant semicolons without rewriting a single value. Keeps /*! */ license comments and the space before : in selectors such as a :hover.',
+    summary:
+      'Removes comments and redundant whitespace but never rewrites a value, a unit, a colour or a url(), and keeps the space that distinguishes a :hover from a:hover.',
+    keywords: ['css minifier', 'minify css', 'compress css online', 'css minify tool', 'remove css comments'],
+    letter: 'CSS',
+    popular: true,
   },
 ]
 

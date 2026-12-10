@@ -168,6 +168,19 @@ const SPECS = [
   { label: 'RFC 3986 — URI', href: 'https://datatracker.ietf.org/doc/html/rfc3986' },
 ]
 
+/** The footer column stays a short list of the original converters, not every page on the site. */
+const FOOTER_TOOL_SLUGS = [
+  'json-formatter',
+  'json-validator',
+  'json-minify',
+  'csv-to-json',
+  'json-to-csv',
+  'json-to-yaml',
+  'yaml-to-json',
+  'base64',
+  'url-encoder',
+]
+
 export function Footer() {
   const year = new Date().getFullYear()
   return (
@@ -187,13 +200,17 @@ export function Footer() {
         <nav aria-label="Tools">
           <h2 className="text-[0.6875rem] font-bold uppercase tracking-wider text-slate-500">Tools</h2>
           <ul className="mt-3 space-y-1.5">
-            {TOOLS.filter((tool) => tool.category !== 'code-generators').map((tool) => (
-              <li key={tool.slug}>
-                <a href={tool.path} className="text-sm text-slate-600 transition hover:text-blue-700">
-                  {tool.name}
-                </a>
-              </li>
-            ))}
+            {FOOTER_TOOL_SLUGS.map((slug) => {
+              const tool = TOOLS.find((item) => item.slug === slug)
+              if (!tool) return null
+              return (
+                <li key={tool.slug}>
+                  <a href={tool.path} className="text-sm text-slate-600 transition hover:text-blue-700">
+                    {tool.name}
+                  </a>
+                </li>
+              )
+            })}
           </ul>
         </nav>
 
