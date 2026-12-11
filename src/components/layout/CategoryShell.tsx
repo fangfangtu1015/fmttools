@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Breadcrumbs } from './Breadcrumbs'
-import { FaqList } from '@/components/content'
+import { FaqList, Rich } from '@/components/content'
 import { JsonLd } from '@/components/JsonLd'
 import { LetterBadge } from '@/components/ui/card'
 import { breadcrumbSchema, collectionSchema, faqSchema } from '@/lib/seo'
@@ -70,7 +70,7 @@ export function CategoryShell({ category }: { category: Category }) {
               <span className="mt-3 flex flex-wrap gap-1.5">
                 {TOOL_COPY[tool.slug].features.slice(0, 3).map((feature) => (
                   <span key={feature} className={`rounded px-1.5 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset ${category.chip}`}>
-                    {feature.split(':')[0]}
+                    <Rich text={feature.split(':')[0]} />
                   </span>
                 ))}
               </span>

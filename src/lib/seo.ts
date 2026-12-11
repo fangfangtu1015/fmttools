@@ -95,7 +95,7 @@ export function webApplicationSchema(options: {
     operatingSystem: options.operatingSystem ?? 'Any operating system with a modern web browser',
     browserRequirements: 'Requires JavaScript. Requires a browser with Web Crypto and Blob support.',
     isAccessibleForFree: true,
-    featureList: options.features,
+    featureList: options.features.map(stripInlineMarkdown),
     offers: {
       '@type': 'Offer',
       price: '0',
@@ -322,6 +322,15 @@ export function stripMarkdown(text: string) {
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/[*_]/g, '')
+    .trim()
+}
+
+/** Removes only the markdown-lite constructs the renderer consumes; literal * and _ survive. */
+export function stripInlineMarkdown(text: string) {
+  return text
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
     .trim()
 }
 

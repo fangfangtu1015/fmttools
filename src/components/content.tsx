@@ -54,31 +54,80 @@ export function Section({
   )
 }
 
-const TOKEN = /(\[[^\]]+\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*)/g
-
 /** Markdown-lite renderer: links, inline code and bold, without innerHTML. */
 function inline(text: string): React.ReactNode {
-  const parts = text.split(TOKEN).filter(Boolean)
-  return parts.map((part, index) => {
-    if (part.startsWith('[')) {
-      const match = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(part)
+  const out: React.ReactNode[] = []
+  let i = 0
+  const pushText = (value: string) => {
+    if (value) out.push(<React.Fragment key={out.length}>{value}</React.Fragment>)
+  }
+  while (i < text.length) {
+    const ch = text[i]
+    if (ch === '[') {
+      const match = /^\[([^\]]+)\]\(([^)]+)\)/.exec(text.slice(i))
       if (match) {
         const external = /^https?:/.test(match[2]) && !match[2].startsWith('https://fmttools.com')
-        return (
+        out.push(
           <a
-            key={index}
+            key={out.length}
             href={match[2]}
             {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           >
             {match[1]}
-          </a>
+          </a>,
         )
+        i += match[0].length
+        continue
       }
     }
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={index}>{part.slice(1, -1)}</code>
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={index}>{part.slice(2, -2)}</strong>
-    return <React.Fragment key={index}>{part}</React.Fragment>
-  })
+    if (ch === '*' && text.startsWith('**', i)) {
+      const match = /^\*\*([^*]+)\*\*/.exec(text.slice(i))
+      if (match) {
+        out.push(<strong key={out.length}>{match[1]}</strong>)
+        i += match[0].length
+        continue
+      }
+    }
+    if (ch === '`') {
+      let run = 1
+      while (text[i + run] === '`') run++
+      let close = -1
+      let k = i + run
+      while (k < text.length) {
+        const next = text.indexOf('`', k)
+        if (next === -1) break
+        let len = 1
+        while (text[next + len] === '`') len++
+        if (len === run) {
+          close = next
+          break
+        }
+        k = next + len
+      }
+      if (close !== -1) {
+        let content = text.slice(i + run, close)
+        if (content.length > 2 && content.startsWith(' ') && content.endsWith(' ') && content.trim()) {
+          content = content.slice(1, -1)
+        }
+        out.push(<code key={out.length}>{content}</code>)
+        i = close + run
+        continue
+      }
+      pushText('`'.repeat(run))
+      i += run
+      continue
+    }
+    let j = i + 1
+    while (j < text.length) {
+      const c = text[j]
+      if (c === '[' || c === '`') break
+      if (c === '*' && text[j + 1] === '*') break
+      j++
+    }
+    pushText(text.slice(i, j))
+    i = j
+  }
+  return out
 }
 
 export function Rich({ text }: { text: string }) {
